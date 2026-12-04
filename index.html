@@ -340,11 +340,13 @@ function render() {
 
   const row = r => {
     const ck = r.form === '直営';
-    const roy = ck ? '—' : `${yen(r.roy)}<span class="mini">${(r.roy_rate*100).toFixed(0)}%${r.roy_note?'・個別':''}</span>`;
+    const all = ym === 'all';
+    const rr = all ? `平均${(r.roy_rate*100).toFixed(1)}%` : `${(r.roy_rate*100).toFixed(0)}%`;
+    const roy = ck ? '—' : `${yen(r.roy)}<span class="mini">${rr}${r.roy_note?'・個別':''}</span>`;
     const rev = ck ? `${yen(r.revenue)}<span class="mini">売上そのもの</span>` : `<b>${yen(r.revenue)}</b>`;
     return `<tr class="${ck?'choku':''}">
       <td class="base"><span class="shop">${r.no}. ${r.short}</span> <span class="tag ${FORM_CLS[r.form]}">${r.form}</span>
-        <span class="mini num">${r.open}・${r.days}日</span></td>
+        <span class="mini num">${r.open}</span></td>
       <td class="r base num">${yen(r.sales_ex)}${r.assumed?'<span class="mini kari">仮の数字</span>':''}</td>
       <td class="r in num">${roy}</td><td class="r in num">${r.fee?yen(r.fee):'—'}</td>
       <td class="r in num">${ck?'—':yen(r.margin_income)}</td><td class="r in num">${rev}</td>
@@ -375,12 +377,12 @@ function render() {
     const ck = r.form === '直営';
     return `<div class="card ${ck?'choku':''}">
       <h3>${r.no}. ${r.short} <span class="tag ${FORM_CLS[r.form]}">${r.form}</span>
-        <small>${r.open}・${r.days}日</small></h3>
+        <small>${r.open}</small></h3>
       <dl>
         ${line('税別売上', yen(r.sales_ex) + (r.assumed?' <span class="kari">仮</span>':''))}
         <div class="sep"></div>
         ${ck ? line('売上がそのまま収入', yen(r.revenue))
-             : line(`ロイヤリティ ${(r.roy_rate*100).toFixed(0)}%${r.roy_note?'（個別）':''}`, yen(r.roy))
+             : line(`ロイヤリティ ${ym==='all'?'平均'+(r.roy_rate*100).toFixed(1):(r.roy_rate*100).toFixed(0)}%${r.roy_note?'（個別）':''}`, yen(r.roy))
                + (r.fee ? line('業務委託費 28%', yen(r.fee)) : '')
                + line('MPS仕入差額', yen(r.margin_income))
                + line('収入計', `<b>${yen(r.revenue)}</b>`)}
