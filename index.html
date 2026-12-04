@@ -413,18 +413,23 @@ function renderTrend() {
   el.hidden = false;
   const ms = [...DATA.months].reverse();   // 古い順に並べる
   const lbl = ms.map(m => `${Number(m.ym.slice(4))}月`);
-  const T = ms.map(m => total(m.rows));
+  const T = ms.map(m => { const t = total(m.rows); t.honbu = (m.honbu||{}).total || 0;
+                          t.final = t.net - t.honbu; return t; });
   const curI = ms.findIndex(m => m.ym === (CUR === 'all' ? null : DATA.months[CUR].ym));
-  const line = (name, pick, fmt) => `<tr><td>${name}</td>` +
-    T.map((t,i) => `<td class="num${i===curI?' cur':''}">${fmt(pick(t))}</td>`).join('') + '</tr>';
+  const line = (name, pick, fmt, sign) => `<tr><td>${name}</td>` +
+    T.map((t,i) => { const v = pick(t);
+      return `<td class="num${i===curI?' cur':''}${sign&&v<0?' neg':''}">${fmt(v)}</td>`;
+    }).join('') + '</tr>';
   el.innerHTML = `<div class="ttl">月ごとの推移（13店合計）</div><table>
     <thead><tr><th>項目</th>${lbl.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
     ${line('税別売上', t=>t.sales_ex, yen)}
     ${line('収入計', t=>t.revenue, yen)}
     ${line('人件費', t=>t.labor, yen)}
     ${line('支出計', t=>t.spend, yen)}
-    ${line('差引', t=>t.net, yen)}
-    ${line('対売上', t=>t.sales_ex?t.net/t.sales_ex:0, pct)}
+    ${line('差引（店舗段階）', t=>t.net, yen)}
+    ${line('本部経費', t=>-t.honbu, yen)}
+    ${line('全社の差引', t=>t.final, yen, 1)}
+    ${line('対売上', t=>t.sales_ex?t.final/t.sales_ex:0, pct, 1)}
     </tbody></table>`;
 }
 
