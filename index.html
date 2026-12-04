@@ -43,6 +43,9 @@ main{max-width:1500px;margin:0 auto;padding:14px 12px 48px}
 .hdl dt.big,.hdl dd.big{font-size:17px;font-weight:700;color:#111;padding-top:4px}
 .hdl .sep{grid-column:1/-1;border-top:1px solid #e5e7eb;margin:4px 0}
 .hw{margin-top:8px;font-size:12px;color:#8a5e1f;background:#fdf6e7;border-left:3px solid #d9a441;padding:6px 9px;border-radius:0 4px 4px 0}
+td.hl,th.hl{background:#f3f6fb}
+td.hl{font-weight:600;color:#1f3b63}
+tr.sub td.hl,tr.all td.hl{background:#e4eaf3}
 .months button.all{border-color:#b07a2a;color:#8a5e1f}
 .months button.all[aria-selected=true]{background:#8a5e1f;border-color:#8a5e1f;color:#fff}
 
@@ -294,16 +297,17 @@ function render() {
 
   // ---- 表（広い画面）。横スクロールが出ないよう列幅を固定して詰める
   const head = `<colgroup>
-      <col style="width:13%"><col style="width:8.5%">
-      <col style="width:8%"><col style="width:8.5%"><col style="width:8%"><col style="width:9%">
-      <col style="width:8%"><col style="width:8.5%"><col style="width:8%"><col style="width:8%">
-      <col style="width:9%"><col style="width:5.5%"></colgroup>
+      <col style="width:12%"><col style="width:8%">
+      <col style="width:7.5%"><col style="width:7.5%"><col style="width:7%"><col style="width:8%">
+      <col style="width:7.5%"><col style="width:8%"><col style="width:7%"><col style="width:6%"><col style="width:7.5%">
+      <col style="width:8.5%"><col style="width:5.5%"></colgroup>
     <thead>
     <tr><th rowspan="2">店舗</th><th rowspan="2" class="r">税別売上</th>
-    <th colspan="4" class="gi">収入</th><th colspan="4" class="gs">支出</th>
+    <th colspan="4" class="gi">収入</th><th colspan="5" class="gs">支出</th>
     <th rowspan="2" class="r">差引</th><th rowspan="2" class="r">対売上</th></tr>
     <tr><th class="r gi">ロイヤリティ</th><th class="r gi">業務委託費<br>28%</th><th class="r gi">MPS<br>仕入差額</th><th class="r gi">収入計</th>
-    <th class="r gs">食材仕入</th><th class="r gs">人件費<br>ｱﾙﾊﾞｲﾄ</th><th class="r gs">社員<br>ｴﾘｱﾏﾈ</th><th class="r gs">その他<br>売上22%</th></tr></thead>`;
+    <th class="r gs">食材仕入</th><th class="r gs">人件費<br>ｱﾙﾊﾞｲﾄ</th><th class="r gs">社員<br>ｴﾘｱﾏﾈ</th>
+    <th class="r gs hl">人件費率<br>売上比</th><th class="r gs">その他<br>売上22%</th></tr></thead>`;
 
   const row = r => {
     const ck = r.form === '直営';
@@ -318,6 +322,7 @@ function render() {
       <td class="r out num">${r.food?yen(r.food):'—'}</td>
       <td class="r out num">${r.labor_known?yen(r.labor):'—'}</td>
       <td class="r out num">${r.staff?yen(r.staff):'—'}</td>
+      <td class="r out num hl">${r.labor_known?pct((r.labor+r.staff)/r.sales_ex):'—'}</td>
       <td class="r out num">${r.other||r.subsidy?yen(r.other+r.subsidy):'—'}${r.subsidy?`<span class="mini">補助${yen(r.subsidy)}</span>`:''}</td>
       <td class="r num ${r.net>=0?'pos':'neg'}"><b>${yen(r.net)}</b></td>
       <td class="r num">${pct(r.net_ratio)}</td></tr>`;
@@ -326,7 +331,9 @@ function render() {
       <td class="r num">${yen(g.sales_ex)}</td><td class="r num">${yen(g.roy)}</td><td class="r num">${yen(g.fee)}</td>
       <td class="r num">${yen(g.margin_income)}</td><td class="r num">${yen(g.revenue)}</td>
       <td class="r num">${g.food?yen(g.food):'—'}</td><td class="r num">${yen(g.labor)}</td>
-      <td class="r num">${g.staff?yen(g.staff):'—'}</td><td class="r num">${(g.other+g.subsidy)?yen(g.other+g.subsidy):'—'}</td>
+      <td class="r num">${g.staff?yen(g.staff):'—'}</td>
+      <td class="r num hl">${g.labor?pct((g.labor+g.staff)/g.sales_ex):'—'}</td>
+      <td class="r num">${(g.other+g.subsidy)?yen(g.other+g.subsidy):'—'}</td>
       <td class="r num">${yen(g.net)}</td><td class="r num">${g.sales_ex?pct(g.net/g.sales_ex):'—'}</td></tr>`;
 
   document.getElementById('tbl').innerHTML = head + '<tbody>'
@@ -352,6 +359,7 @@ function render() {
         ${r.food ? line('食材仕入', '−' + yen(r.food)) : ''}
         ${r.labor_known ? line('人件費（アルバイト）', '−' + yen(r.labor)) : line('人件費', '加盟店が負担')}
         ${r.staff ? line('社員（エリアマネージャー）', '−' + yen(r.staff)) : ''}
+        ${r.labor_known ? line('<b>人件費率（アルバイト＋社員）</b>', `<b>${pct((r.labor+r.staff)/r.sales_ex)}</b>`) : ''}
         ${r.other ? line('その他（売上の22%）', '−' + yen(r.other)) : ''}
         ${r.subsidy ? line(r.subsidy_label || '本部からの補助', '−' + yen(r.subsidy)) : ''}
         <div class="sep"></div>
