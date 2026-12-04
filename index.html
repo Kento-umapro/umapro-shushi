@@ -64,6 +64,21 @@ tr.all td{background:#dde3ec;font-weight:700}
 .note b{color:var(--ink)}
 footer{margin-top:22px;font-size:11.5px;color:var(--sub);text-align:center}
 
+.views{display:flex;gap:6px;margin:0 0 4px}
+.views button{padding:6px 14px;font-size:13px;border:1px solid var(--line);background:var(--card);border-radius:8px 8px 0 0;cursor:pointer;color:var(--sub)}
+.views button[aria-selected=true]{background:var(--card);color:var(--navy);font-weight:700;border-bottom-color:var(--card);box-shadow:inset 0 3px 0 var(--navy)}
+.amgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.amc{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:10px;padding:13px 15px}
+.amc h3{margin:0 0 2px;font-size:16px}
+.amc .shops{font-size:11.5px;color:var(--sub);margin-bottom:9px}
+.amc dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:12.5px}
+.amc dt{color:var(--sub)} .amc dd{margin:0;text-align:right}
+.amc .sep{grid-column:1/-1;border-top:1px dashed var(--line);margin:4px 0}
+.amc .big{font-size:17px;font-weight:700}
+.amc .pend{color:var(--bad);font-size:11.5px}
+.honbu{background:#fdf6e7;border:1px solid #e7d9b4;border-radius:10px;padding:13px 15px;margin-top:10px;font-size:13px}
+.honbu b{font-size:17px}
+
 /* 画面が狭いときはカードに切り替えて、横スクロールを無くす */
 .cards{display:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:9px}
@@ -100,9 +115,11 @@ footer{margin-top:22px;font-size:11.5px;color:var(--sub);text-align:center}
   <div class="months" id="months" role="tablist"></div>
   <div class="kpi" id="kpi"></div>
   <div class="warn" id="warn"></div>
-  <h2 class="sec">店舗ごとの収支（出店順）</h2>
+  <div class="views" id="views"></div>
+  <h2 class="sec" id="sec-title">店舗ごとの収支（出店順）</h2>
   <div class="wrap"><table id="tbl"></table></div>
   <div class="cards" id="cards"></div>
+  <div id="am" hidden></div>
   <div class="note" id="note"></div>
   <footer>社外秘。閲覧後は画面を閉じてください。</footer>
 </main>
@@ -264,6 +281,73 @@ function render() {
     + `売上＝ダイニーの「売価(税抜)×販売数」（チップ除く）。会計上の売上とは差が出ます。<br>`
     + `MPS仕入差額＝内部請求（店舗へ請求）− 請求（うまプロがMPS業者へ支払）。直営は内部取引なので収入に入れていません。<br>`
     + `人件費＝ダイニー勤怠「店舗別人件費」の給与額（通勤手当込み）。社員は勤怠に入らないため手入力です。`;
+
+  renderViews();
+  renderAM();
+}
+
+let VIEW = 'shop';
+function renderViews() {
+  const el = document.getElementById('views');
+  el.innerHTML = '';
+  [['shop','店舗ごと'],['am','エリアマネージャーごと']].forEach(([k,label]) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.setAttribute('aria-selected', VIEW === k);
+    b.onclick = () => { VIEW = k; renderViews(); applyView(); };
+    el.appendChild(b);
+  });
+  applyView();
+}
+function applyView() {
+  const shop = VIEW === 'shop';
+  document.querySelector('.wrap').style.display = shop ? '' : 'none';
+  document.getElementById('cards').style.display = shop ? '' : 'none';
+  document.getElementById('note').hidden = !shop;
+  document.getElementById('am').hidden = shop;
+  document.getElementById('sec-title').textContent =
+    shop ? '店舗ごとの収支（出店順）' : 'エリアマネージャーごとの収支';
+  if (!shop) { document.querySelector('.wrap').style.display = 'none'; document.getElementById('cards').style.display = 'none'; }
+}
+
+function renderAM() {
+  const m = DATA.months[CUR];
+  const ms = m.managers || [], honbu = m.honbu || {people:0, pay:0};
+  if (!ms.length) { document.getElementById('am').innerHTML = '<p>エリアマネージャーの登録がありません。</p>'; return; }
+  const cards = ms.map(a => {
+    const spend = a.food + a.labor + (a.pay || 0) + a.other;
+    return `<div class="amc">
+      <h3>${a.name}</h3>
+      <div class="shops">${a.shops.map(s => `${s.short}<span style="color:#bbb">（${s.form}）</span>`).join('　')}</div>
+      <dl>
+        <dt>担当店の税別売上</dt><dd class="num">${yen(a.sales_ex)}</dd>
+        <div class="sep"></div>
+        <dt>ロイヤリティ</dt><dd class="num">${yen(a.roy)}</dd>
+        <dt>業務委託費</dt><dd class="num">${a.fee?yen(a.fee):'—'}</dd>
+        <dt>MPS仕入差額</dt><dd class="num">${yen(a.margin_income)}</dd>
+        <dt>直営の売上</dt><dd class="num">${a.shops.some(s=>s.form==='直営')?yen(a.shops.filter(s=>s.form==='直営').reduce((t,s)=>t+s.sales_ex,0)):'—'}</dd>
+        <dt><b>収入計</b></dt><dd class="num"><b>${yen(a.revenue)}</b></dd>
+        <div class="sep"></div>
+        <dt>食材仕入</dt><dd class="num">${a.food?'−'+yen(a.food):'—'}</dd>
+        <dt>人件費（アルバイト）</dt><dd class="num">−${yen(a.labor)}</dd>
+        <dt>その他（直営22%）</dt><dd class="num">${a.other?'−'+yen(a.other):'—'}</dd>
+        <dt>本人の給与</dt><dd class="num ${a.pay?'':'pend'}">${a.pay?'−'+yen(a.pay):'未入力'}</dd>
+        <div class="sep"></div>
+        <dt class="big">会社に残した利益</dt>
+        <dd class="num big ${a.net>=0?'pos':'neg'}">${yen(a.net)}<span style="font-size:12px;font-weight:400;color:#6b7280">　${pct(a.net_ratio)}</span></dd>
+      </dl></div>`;
+  }).join('');
+  const amNet = ms.reduce((t,a)=>t+a.net, 0);
+  const amSales = ms.reduce((t,a)=>t+a.sales_ex, 0);
+  document.getElementById('am').innerHTML = `<div class="amgrid">${cards}</div>
+    <div class="honbu">
+      <div>5人の合計：担当店の売上 <span class="num">${yen(amSales)}</span>　→　会社に残した利益 <b class="num">${yen(amNet)}</b>（<span class="num">${pct(amNet/amSales)}</span>）</div>
+      <div style="margin-top:6px">ここから本部社員${honbu.people}人の人件費 <span class="num">${honbu.pay?'−'+yen(honbu.pay):'（未入力）'}</span>
+        と、月島本店の家賃補助 <span class="num">−750,000</span> を引きます。</div>
+    </div>
+    <div class="note">「会社に残した利益」は、担当店の収入から 食材仕入・アルバイト人件費・直営のその他経費・本人の給与 を引いた額です。
+    本人の給与は担当店の売上で按分して各店に乗せているので、合計すると給与の全額が引かれます。<br>
+    FC店（向ヶ丘遊園・登戸・なんば北心斎橋・刈谷駅前）は加盟店が運営しているため、エリアマネージャーの担当外です。</div>`;
 }
 
 document.getElementById('go').onclick = () => open_(document.getElementById('pass').value);
