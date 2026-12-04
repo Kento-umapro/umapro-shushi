@@ -588,7 +588,7 @@ function renderAM() {
     <div class="honbu">
       <div>5人の合計：担当店の売上 <span class="num">${yen(amSales)}</span>　→　会社に残した利益 <b class="num">${yen(amNet)}</b>（<span class="num">${pct(amNet/amSales)}</span>）</div>
       <div style="margin-top:4px">本来の条件なら <b class="num pos">${yen(amIdeal)}</b>（<span class="num">${pct(amIdeal/amSales)}</span>）　差 <span class="num">${yen(amIdeal-amNet)}</span></div>
-      <div style="margin-top:6px">ここからさらに本部経費（社員${honbu.people}人の給与・立替経費・システム費など）
+      <div style="margin-top:6px">ここからさらに本部経費（本部社員の給与・社保・立替・システム費など）
         <span class="num">${honbu.total?'−'+yen(honbu.total):''}</span>${(honbu.pending||[]).length?`<span style="color:#8a5e1f">（${honbu.pending.join('／')}が未入力）</span>`:''}
         と、月島本店の家賃補助 <span class="num">−750,000</span> を引きます。</div>
     </div>
