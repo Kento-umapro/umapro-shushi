@@ -15,18 +15,15 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{
-  background:var(--bg); color:var(--ink);
+body{background:var(--bg);color:var(--ink);
   font-family:"Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif;
-  font-size:15px; line-height:1.6; -webkit-text-size-adjust:100%;
-}
+  font-size:15px;line-height:1.6;-webkit-text-size-adjust:100%}
 .num{font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1}
-header{background:var(--navy);color:#fff;padding:18px 16px}
-header h1{margin:0;font-size:19px;letter-spacing:.02em}
-header p{margin:4px 0 0;font-size:12px;opacity:.75}
-main{max-width:1180px;margin:0 auto;padding:16px 12px 56px}
+header{background:var(--navy);color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:18px;letter-spacing:.02em}
+header p{margin:3px 0 0;font-size:11.5px;opacity:.75}
+main{max-width:1500px;margin:0 auto;padding:14px 12px 48px}
 
-/* 合言葉 */
 #gate{max-width:360px;margin:16vh auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}
 #gate h2{margin:0 0 4px;font-size:16px}
 #gate p{margin:0 0 14px;font-size:12.5px;color:var(--sub)}
@@ -34,26 +31,23 @@ main{max-width:1180px;margin:0 auto;padding:16px 12px 56px}
 #gate button{width:100%;margin-top:10px;padding:11px;font-size:15px;font-weight:700;color:#fff;background:var(--navy);border:0;border-radius:8px;cursor:pointer}
 #gate .err{color:var(--bad);font-size:12.5px;margin-top:8px;min-height:1em}
 
-/* 月タブ */
-.months{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
-.months button{padding:7px 14px;font-size:13.5px;border:1px solid var(--line);background:var(--card);border-radius:999px;cursor:pointer;color:var(--sub)}
+.months{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.months button{padding:6px 13px;font-size:13px;border:1px solid var(--line);background:var(--card);border-radius:999px;cursor:pointer;color:var(--sub)}
 .months button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
 
-/* KPI */
-.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
-.kpi .c{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:10px;padding:12px}
-.kpi .l{font-size:11.5px;color:var(--sub);display:block}
-.kpi .v{font-size:21px;font-weight:700;display:block;margin:2px 0}
-.kpi .s{font-size:11.5px;color:var(--sub)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}
+.kpi .c{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:10px;padding:10px 12px}
+.kpi .l{font-size:11px;color:var(--sub);display:block}
+.kpi .v{font-size:20px;font-weight:700;display:block;margin:1px 0}
+.kpi .s{font-size:11px;color:var(--sub)}
 
-.warn{background:#fdf6e7;border-left:4px solid #d9a441;border-radius:0 8px 8px 0;padding:11px 14px;font-size:12.5px;margin-bottom:16px}
-h2.sec{font-size:15px;margin:22px 0 8px;padding-left:9px;border-left:4px solid var(--navy)}
+.warn{background:#fdf6e7;border-left:4px solid #d9a441;border-radius:0 8px 8px 0;padding:9px 13px;font-size:12px;margin-bottom:12px}
+h2.sec{font-size:14.5px;margin:18px 0 7px;padding-left:9px;border-left:4px solid var(--navy)}
 
-/* 表 */
-.wrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto;-webkit-overflow-scrolling:touch}
-table{border-collapse:collapse;width:100%;min-width:900px}
-th,td{padding:7px 9px;border-bottom:1px solid var(--line);font-size:12.5px;white-space:nowrap}
-thead th{background:var(--navy);color:#fff;font-weight:500;font-size:11.5px;text-align:center;position:sticky;top:0}
+.wrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap;overflow:hidden}
+thead th{background:var(--navy);color:#fff;font-weight:500;font-size:11px;text-align:center;line-height:1.3}
 thead th.gi{background:var(--in)} thead th.gs{background:var(--out)}
 td.r,th.r{text-align:right}
 td.in{background:#f4f8fc} td.out{background:#fcf6f4}
@@ -61,17 +55,30 @@ tbody tr:hover td{background:#eef2f7}
 tr.choku td.base{background:#fdf8ef}
 tr.sub td{background:#eef1f5;font-weight:700}
 tr.all td{background:#dde3ec;font-weight:700}
-.tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:10.5px;color:#fff}
+.shop{font-weight:500}
+.tag{display:inline-block;padding:0 6px;border-radius:999px;font-size:9.5px;color:#fff;vertical-align:1px}
 .t-itaku{background:#2a6fb0}.t-fc{background:#1a7f4b}.t-choku{background:#b07a2a}
-.mini{display:block;font-size:10px;color:var(--sub)}
+.mini{display:block;font-size:9.5px;color:var(--sub);font-weight:400;line-height:1.25}
 .pos{color:var(--good)} .neg{color:var(--bad)}
 .note{font-size:12px;color:var(--sub);margin-top:10px;line-height:1.75}
 .note b{color:var(--ink)}
-footer{margin-top:26px;font-size:11.5px;color:var(--sub);text-align:center}
-@media(max-width:820px){
+footer{margin-top:22px;font-size:11.5px;color:var(--sub);text-align:center}
+
+/* 画面が狭いときはカードに切り替えて、横スクロールを無くす */
+.cards{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:9px}
+.card.choku{border-left:4px solid #b07a2a}
+.card h3{margin:0 0 6px;font-size:14.5px;display:flex;align-items:center;gap:7px}
+.card h3 small{font-weight:400;color:var(--sub);font-size:11px}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:12.5px}
+.card dt{color:var(--sub)} .card dd{margin:0;text-align:right}
+.card .sep{grid-column:1/-1;border-top:1px dashed var(--line);margin:4px 0}
+.card .big{font-size:15px;font-weight:700}
+@media(max-width:1180px){
+  .wrap{display:none}
+  .cards{display:block}
   .kpi{grid-template-columns:repeat(2,1fr)}
-  header h1{font-size:17px}
-  main{padding:12px 8px 48px}
+  main{padding:12px 9px 44px}
 }
 </style>
 </head>
@@ -95,6 +102,7 @@ footer{margin-top:26px;font-size:11.5px;color:var(--sub);text-align:center}
   <div class="warn" id="warn"></div>
   <h2 class="sec">店舗ごとの収支（出店順）</h2>
   <div class="wrap"><table id="tbl"></table></div>
+  <div class="cards" id="cards"></div>
   <div class="note" id="note"></div>
   <footer>社外秘。閲覧後は画面を閉じてください。</footer>
 </main>
@@ -158,7 +166,7 @@ function render() {
   document.getElementById('kpi').innerHTML = [
     ['13店の店頭売上（税別）', yen(ALL.sales_ex), ''],
     ['うまプロの収入計', yen(ALL.revenue), '店頭売上比 ' + pct(ALL.revenue/ALL.sales_ex)],
-    ['店舗の支出（食材・人件費）', yen(ALL.spend), '人件費 ' + yen(ALL.labor)],
+    ['店舗の支出', yen(ALL.spend), '人件費 ' + yen(ALL.labor)],
     ['差引（店舗段階）', yen(ALL.net), '店頭売上比 ' + pct(ALL.net/ALL.sales_ex)],
   ].map(([l,v,s]) => `<div class="c"><span class="l">${l}</span><span class="v num">${v}</span><span class="s num">${s}</span></div>`).join('');
 
@@ -166,23 +174,27 @@ function render() {
     'ここに入っていない支出：<b>本部社員の人件費</b>／<b>月島本店の家賃補助 月75万円</b>。'
     + '直営の家賃・水道光熱費は「その他22%」に含めています。';
 
-  const head = `<thead>
-    <tr><th rowspan="2">No</th><th rowspan="2">店舗</th><th rowspan="2">オープン</th><th rowspan="2">形態</th>
-    <th rowspan="2" class="r">営業日</th><th rowspan="2" class="r">税別売上</th>
+  // ---- 表（広い画面）。横スクロールが出ないよう列幅を固定して詰める
+  const head = `<colgroup>
+      <col style="width:13%"><col style="width:8.5%">
+      <col style="width:8%"><col style="width:8.5%"><col style="width:8%"><col style="width:9%">
+      <col style="width:8%"><col style="width:8.5%"><col style="width:8%"><col style="width:8%">
+      <col style="width:9%"><col style="width:5.5%"></colgroup>
+    <thead>
+    <tr><th rowspan="2">店舗</th><th rowspan="2" class="r">税別売上</th>
     <th colspan="4" class="gi">収入</th><th colspan="4" class="gs">支出</th>
     <th rowspan="2" class="r">差引</th><th rowspan="2" class="r">対売上</th></tr>
-    <tr><th class="r gi">ロイヤリティ</th><th class="r gi">業務委託費28%</th><th class="r gi">MPS仕入差額</th><th class="r gi">収入計</th>
-    <th class="r gs">食材仕入</th><th class="r gs">人件費<span class="mini">ｱﾙﾊﾞｲﾄ</span></th>
-    <th class="r gs">社員<span class="mini">ｴﾘｱﾏﾈ</span></th><th class="r gs">その他<span class="mini">売上22%</span></th></tr></thead>`;
+    <tr><th class="r gi">ロイヤリティ</th><th class="r gi">業務委託費<br>28%</th><th class="r gi">MPS<br>仕入差額</th><th class="r gi">収入計</th>
+    <th class="r gs">食材仕入</th><th class="r gs">人件費<br>ｱﾙﾊﾞｲﾄ</th><th class="r gs">社員<br>ｴﾘｱﾏﾈ</th><th class="r gs">その他<br>売上22%</th></tr></thead>`;
 
   const row = r => {
     const ck = r.form === '直営';
     const roy = ck ? '—' : `${yen(r.roy)}<span class="mini">${(r.roy_rate*100).toFixed(0)}%${r.roy_note?'・個別':''}</span>`;
     const rev = ck ? `${yen(r.revenue)}<span class="mini">売上そのもの</span>` : `<b>${yen(r.revenue)}</b>`;
     return `<tr class="${ck?'choku':''}">
-      <td class="r base num">${r.no}</td><td class="base">${r.short}</td><td class="base num">${r.open}</td>
-      <td class="base"><span class="tag ${FORM_CLS[r.form]}">${r.form}</span></td>
-      <td class="r base num">${r.days}</td><td class="r base num">${yen(r.sales_ex)}</td>
+      <td class="base"><span class="shop">${r.no}. ${r.short}</span> <span class="tag ${FORM_CLS[r.form]}">${r.form}</span>
+        <span class="mini num">${r.open}・${r.days}日</span></td>
+      <td class="r base num">${yen(r.sales_ex)}</td>
       <td class="r in num">${roy}</td><td class="r in num">${r.fee?yen(r.fee):'—'}</td>
       <td class="r in num">${ck?'—':yen(r.margin_income)}</td><td class="r in num">${rev}</td>
       <td class="r out num">${r.food?yen(r.food):'—'}</td>
@@ -192,7 +204,7 @@ function render() {
       <td class="r num ${r.net>=0?'pos':'neg'}"><b>${yen(r.net)}</b></td>
       <td class="r num">${pct(r.net_ratio)}</td></tr>`;
   };
-  const sub = (label, g, cls) => `<tr class="${cls}"><td></td><td colspan="4">${label}</td>
+  const sub = (label, g, cls) => `<tr class="${cls}"><td>${label}</td>
       <td class="r num">${yen(g.sales_ex)}</td><td class="r num">${yen(g.roy)}</td><td class="r num">${yen(g.fee)}</td>
       <td class="r num">${yen(g.margin_income)}</td><td class="r num">${yen(g.revenue)}</td>
       <td class="r num">${g.food?yen(g.food):'—'}</td><td class="r num">${yen(g.labor)}</td>
@@ -204,18 +216,54 @@ function render() {
     + ['運営委託','通常FC','直営'].filter(k=>G[k].n).map(k=>sub(`${k}　${G[k].n}店`, G[k], 'sub')).join('')
     + sub('13店 合計', ALL, 'all') + '</tbody>';
 
+  // ---- カード（狭い画面）。横に動かさずに全部読める
+  const line = (t, v, cls) => v === null ? '' : `<dt>${t}</dt><dd class="num ${cls||''}">${v}</dd>`;
+  const card = r => {
+    const ck = r.form === '直営';
+    return `<div class="card ${ck?'choku':''}">
+      <h3>${r.no}. ${r.short} <span class="tag ${FORM_CLS[r.form]}">${r.form}</span>
+        <small>${r.open}・${r.days}日</small></h3>
+      <dl>
+        ${line('税別売上', yen(r.sales_ex))}
+        <div class="sep"></div>
+        ${ck ? line('売上がそのまま収入', yen(r.revenue))
+             : line(`ロイヤリティ ${(r.roy_rate*100).toFixed(0)}%${r.roy_note?'（個別）':''}`, yen(r.roy))
+               + (r.fee ? line('業務委託費 28%', yen(r.fee)) : '')
+               + line('MPS仕入差額', yen(r.margin_income))
+               + line('収入計', `<b>${yen(r.revenue)}</b>`)}
+        <div class="sep"></div>
+        ${r.food ? line('食材仕入', '−' + yen(r.food)) : ''}
+        ${r.labor_known ? line('人件費（アルバイト）', '−' + yen(r.labor)) : line('人件費', '加盟店が負担')}
+        ${r.staff ? line('社員（エリアマネージャー）', '−' + yen(r.staff)) : ''}
+        ${r.other ? line('その他（売上の22%）', '−' + yen(r.other)) : ''}
+        <div class="sep"></div>
+        <dt class="big">差引</dt><dd class="num big ${r.net>=0?'pos':'neg'}">${yen(r.net)}　<span style="font-size:12px;font-weight:400">${pct(r.net_ratio)}</span></dd>
+      </dl></div>`;
+  };
+  const sumCard = (label, g) => `<div class="card" style="background:#eef1f5">
+      <h3>${label}</h3><dl>
+      ${line('税別売上', yen(g.sales_ex))}
+      ${line('収入計', yen(g.revenue))}
+      ${line('支出計', '−' + yen(g.spend))}
+      <div class="sep"></div>
+      <dt class="big">差引</dt><dd class="num big">${yen(g.net)}　<span style="font-size:12px;font-weight:400">${g.sales_ex?pct(g.net/g.sales_ex):'—'}</span></dd>
+      </dl></div>`;
+  document.getElementById('cards').innerHTML = rows.map(card).join('')
+    + ['運営委託','通常FC','直営'].filter(k=>G[k].n).map(k=>sumCard(`${k}　${G[k].n}店`, G[k])).join('')
+    + sumCard('13店 合計', ALL);
+
   const labRate = G['運営委託'].sales_ex ? G['運営委託'].labor / G['運営委託'].sales_ex : 0;
   const notes = rows.filter(r => r.roy_note).map(r => `個別の取り決め：${r.short}＝${r.roy_note}`);
   document.getElementById('note').innerHTML =
     `<b>形態ごとの見方</b><br>`
     + `<b>運営委託</b>＝本部が運営を受託。業務委託費28%を受け取り、そこから店舗の給与を払う`
-    + `（${ym.slice(4)}月は売上の${pct(labRate)}が人件費で、28%との差は${yen(G['運営委託'].fee - G['運営委託'].labor)}円）。<br>`
-    + `<b>通常FC</b>＝加盟店が運営。給与も加盟店が払うので勤怠に出てこない（人件費「—」）。<br>`
-    + `<b>直営</b>＝売上がそのままうまプロの売上。食材仕入（MPSへの支払額）・人件費・その他経費（売上の22%）を引いた数字。<br><br>`
+    + `（${Number(ym.slice(4))}月は売上の${pct(labRate)}が人件費で、28%との差は${yen(G['運営委託'].fee - G['運営委託'].labor)}円）。<br>`
+    + `<b>通常FC</b>＝加盟店が運営。給与も加盟店が払うので勤怠に出てこない。<br>`
+    + `<b>直営</b>＝売上がそのままうまプロの売上。食材仕入・人件費・その他経費（売上の22%）を引いた数字。<br><br>`
     + notes.map(s => s + '<br>').join('')
     + `売上＝ダイニーの「売価(税抜)×販売数」（チップ除く）。会計上の売上とは差が出ます。<br>`
     + `MPS仕入差額＝内部請求（店舗へ請求）− 請求（うまプロがMPS業者へ支払）。直営は内部取引なので収入に入れていません。<br>`
-    + `人件費＝ダイニー勤怠「店舗別人件費」の給与額（通勤手当込み）。`;
+    + `人件費＝ダイニー勤怠「店舗別人件費」の給与額（通勤手当込み）。社員は勤怠に入らないため手入力です。`;
 }
 
 document.getElementById('go').onclick = () => open_(document.getElementById('pass').value);
