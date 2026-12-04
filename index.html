@@ -147,7 +147,7 @@ function renderMonths() {
   });
 }
 
-const SUM = ['sales_ex','roy','fee','margin_income','revenue','food','labor','spend','net'];
+const SUM = ['sales_ex','roy','fee','margin_income','revenue','food','labor','staff','other','spend','net'];
 const total = rs => { const t = {n: rs.length}; SUM.forEach(k => t[k] = rs.reduce((s,r)=>s+(r[k]||0),0)); return t; };
 
 function render() {
@@ -163,16 +163,17 @@ function render() {
   ].map(([l,v,s]) => `<div class="c"><span class="l">${l}</span><span class="v num">${v}</span><span class="s num">${s}</span></div>`).join('');
 
   document.getElementById('warn').innerHTML =
-    'ここに入っていない支出：<b>本部社員の人件費</b>／<b>家賃</b>（月島本店の家賃補助 月75万円を含む）／水道光熱費／その他の販管費。'
-    + '差引はこれらを引く前の数字です。';
+    'ここに入っていない支出：<b>本部社員の人件費</b>／<b>月島本店の家賃補助 月75万円</b>。'
+    + '直営の家賃・水道光熱費は「その他22%」に含めています。';
 
   const head = `<thead>
     <tr><th rowspan="2">No</th><th rowspan="2">店舗</th><th rowspan="2">オープン</th><th rowspan="2">形態</th>
     <th rowspan="2" class="r">営業日</th><th rowspan="2" class="r">税別売上</th>
-    <th colspan="4" class="gi">収入</th><th colspan="2" class="gs">支出</th>
+    <th colspan="4" class="gi">収入</th><th colspan="4" class="gs">支出</th>
     <th rowspan="2" class="r">差引</th><th rowspan="2" class="r">対売上</th></tr>
     <tr><th class="r gi">ロイヤリティ</th><th class="r gi">業務委託費28%</th><th class="r gi">MPS仕入差額</th><th class="r gi">収入計</th>
-    <th class="r gs">食材仕入</th><th class="r gs">人件費</th></tr></thead>`;
+    <th class="r gs">食材仕入</th><th class="r gs">人件費<span class="mini">ｱﾙﾊﾞｲﾄ</span></th>
+    <th class="r gs">社員<span class="mini">ｴﾘｱﾏﾈ</span></th><th class="r gs">その他<span class="mini">売上22%</span></th></tr></thead>`;
 
   const row = r => {
     const ck = r.form === '直営';
@@ -186,6 +187,8 @@ function render() {
       <td class="r in num">${ck?'—':yen(r.margin_income)}</td><td class="r in num">${rev}</td>
       <td class="r out num">${r.food?yen(r.food):'—'}</td>
       <td class="r out num">${r.labor_known?yen(r.labor):'—'}</td>
+      <td class="r out num">${r.staff?yen(r.staff):'—'}</td>
+      <td class="r out num">${r.other?yen(r.other):'—'}</td>
       <td class="r num ${r.net>=0?'pos':'neg'}"><b>${yen(r.net)}</b></td>
       <td class="r num">${pct(r.net_ratio)}</td></tr>`;
   };
@@ -193,6 +196,7 @@ function render() {
       <td class="r num">${yen(g.sales_ex)}</td><td class="r num">${yen(g.roy)}</td><td class="r num">${yen(g.fee)}</td>
       <td class="r num">${yen(g.margin_income)}</td><td class="r num">${yen(g.revenue)}</td>
       <td class="r num">${g.food?yen(g.food):'—'}</td><td class="r num">${yen(g.labor)}</td>
+      <td class="r num">${g.staff?yen(g.staff):'—'}</td><td class="r num">${g.other?yen(g.other):'—'}</td>
       <td class="r num">${yen(g.net)}</td><td class="r num">${g.sales_ex?pct(g.net/g.sales_ex):'—'}</td></tr>`;
 
   document.getElementById('tbl').innerHTML = head + '<tbody>'
@@ -207,7 +211,7 @@ function render() {
     + `<b>運営委託</b>＝本部が運営を受託。業務委託費28%を受け取り、そこから店舗の給与を払う`
     + `（${ym.slice(4)}月は売上の${pct(labRate)}が人件費で、28%との差は${yen(G['運営委託'].fee - G['運営委託'].labor)}円）。<br>`
     + `<b>通常FC</b>＝加盟店が運営。給与も加盟店が払うので勤怠に出てこない（人件費「—」）。<br>`
-    + `<b>直営</b>＝売上がそのままうまプロの売上。食材仕入（MPSへの支払額）と人件費を引いた段階の数字。<br><br>`
+    + `<b>直営</b>＝売上がそのままうまプロの売上。食材仕入（MPSへの支払額）・人件費・その他経費（売上の22%）を引いた数字。<br><br>`
     + notes.map(s => s + '<br>').join('')
     + `売上＝ダイニーの「売価(税抜)×販売数」（チップ除く）。会計上の売上とは差が出ます。<br>`
     + `MPS仕入差額＝内部請求（店舗へ請求）− 請求（うまプロがMPS業者へ支払）。直営は内部取引なので収入に入れていません。<br>`
