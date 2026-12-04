@@ -34,6 +34,17 @@ main{max-width:1500px;margin:0 auto;padding:14px 12px 48px}
 .months{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .months button{padding:6px 13px;font-size:13px;border:1px solid var(--line);background:var(--card);border-radius:999px;cursor:pointer;color:var(--sub)}
 .months button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
+.honbu .ht{font-weight:700;font-size:14px;margin-bottom:8px;color:var(--navy)}
+.hdl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:0}
+.hdl dt{color:#4b5563;font-size:13px}
+.hdl dt small{display:block;color:#9ca3af;font-size:11px}
+.hdl dd{margin:0;text-align:right;font-size:13px}
+.hdl dt.pend,.hdl dd.pend{color:#b9842b}
+.hdl dt.big,.hdl dd.big{font-size:17px;font-weight:700;color:#111;padding-top:4px}
+.hdl .sep{grid-column:1/-1;border-top:1px solid #e5e7eb;margin:4px 0}
+.hw{margin-top:8px;font-size:12px;color:#8a5e1f;background:#fdf6e7;border-left:3px solid #d9a441;padding:6px 9px;border-radius:0 4px 4px 0}
+.months button.all{border-color:#b07a2a;color:#8a5e1f}
+.months button.all[aria-selected=true]{background:#8a5e1f;border-color:#8a5e1f;color:#fff}
 
 .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}
 .kpi .c{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:10px;padding:10px 12px}
@@ -41,6 +52,14 @@ main{max-width:1500px;margin:0 auto;padding:14px 12px 48px}
 .kpi .v{font-size:20px;font-weight:700;display:block;margin:1px 0}
 .kpi .s{font-size:11px;color:var(--sub)}
 
+.trend{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;overflow:auto}
+.trend table{width:100%;min-width:620px;table-layout:auto}
+.trend th,.trend td{padding:4px 7px;font-size:11.5px;border-bottom:1px solid var(--line);white-space:nowrap}
+.trend thead th{background:transparent;color:var(--sub);font-weight:500;text-align:right}
+.trend thead th:first-child{text-align:left}
+.trend td{text-align:right}.trend td:first-child{text-align:left;color:var(--sub)}
+.trend td.cur{background:#eef2f7;font-weight:700;color:var(--ink)}
+.trend .ttl{font-size:11.5px;color:var(--sub);margin-bottom:5px}
 .warn{background:#fdf6e7;border-left:4px solid #d9a441;border-radius:0 8px 8px 0;padding:9px 13px;font-size:12px;margin-bottom:12px}
 h2.sec{font-size:14.5px;margin:18px 0 7px;padding-left:9px;border-left:4px solid var(--navy)}
 
@@ -118,6 +137,7 @@ footer{margin-top:22px;font-size:11.5px;color:var(--sub);text-align:center}
 </header>
 <main>
   <div class="months" id="months" role="tablist"></div>
+  <div class="trend" id="trend"></div>
   <div class="kpi" id="kpi"></div>
   <div class="warn" id="warn"></div>
   <div class="views" id="views"></div>
@@ -125,6 +145,7 @@ footer{margin-top:22px;font-size:11.5px;color:var(--sub);text-align:center}
   <div class="wrap"><table id="tbl"></table></div>
   <div class="cards" id="cards"></div>
   <div id="am" hidden></div>
+  <div id="honbu-box"></div>
   <div class="note" id="note"></div>
   <footer>社外秘。閲覧後は画面を閉じてください。</footer>
 </main>
@@ -132,7 +153,7 @@ footer{margin-top:22px;font-size:11.5px;color:var(--sub);text-align:center}
 
 <script>
 const ITER = 200000, FORM_CLS = {'運営委託':'t-itaku','通常FC':'t-fc','直営':'t-choku'};
-let KEY = null, DATA = null, CUR = 0;
+let KEY = null, DATA = null, CUR = 'all', ALLM = null;
 
 const b64 = s => Uint8Array.from(atob(s.trim()), c => c.charCodeAt(0));
 const yen = n => Math.round(n).toLocaleString('ja-JP');
@@ -161,27 +182,102 @@ async function open_(pass) {
   document.getElementById('app').hidden = false;
   document.getElementById('head-sub').textContent =
     'どてっぱん13店／本部（株式会社うまプロ）の収入と、店舗段階の支出　更新 ' + DATA.updated;
+  ALLM = buildAll();
   renderMonths(); render();
 }
+
+/** 全部の月を足して「通算」のひと月ぶんを作る */
+function buildAll() {
+  const byCode = new Map();
+  for (const m of DATA.months) {
+    for (const r of m.rows) {
+      let a = byCode.get(r.code);
+      if (!a) {
+        a = {...r, _rates: new Set(), _notes: new Set()};
+        ROWSUM.forEach(k => a[k] = 0);
+        byCode.set(r.code, a);
+      }
+      ROWSUM.forEach(k => a[k] += (r[k] || 0));
+      if (r.sales_ex) a._rates.add(r.roy_rate);
+      if (r.roy_note) a._notes.add(r.roy_note);
+      a.labor_known = a.labor_known || r.labor_known;
+    }
+  }
+  const rows = [...byCode.values()].sort((x,y) => x.no - y.no);
+  rows.forEach(r => {
+    r.roy_rate = r.sales_ex ? r.roy / r.sales_ex : 0;
+    r.roy_note = r._rates.size > 1 ? '期間で率が変わっています' : [...r._notes][0] || '';
+    r.net_ratio = r.sales_ex ? r.net / r.sales_ex : 0;
+    r.net_ideal_ratio = r.sales_ex ? r.net_ideal / r.sales_ex : 0;
+    r.open = r.open;  // そのまま
+  });
+  // エリアマネージャーも合算する
+  const byName = new Map();
+  for (const m of DATA.months) {
+    for (const a of (m.managers || [])) {
+      let g = byName.get(a.name);
+      if (!g) { g = {...a, shops: a.shops.map(s => ({...s})), pay: 0};
+        [...SUM, 'pay'].forEach(k => g[k] = 0); byName.set(a.name, g); }
+      [...SUM, 'pay'].forEach(k => g[k] += (a[k] || 0));
+    }
+  }
+  const managers = [...byName.values()];
+  managers.forEach(g => {
+    g.net_ratio = g.sales_ex ? g.net / g.sales_ex : 0;
+    g.net_ideal_ratio = g.sales_ex ? g.net_ideal / g.sales_ex : 0;
+    // 担当店の内訳も合算
+    const sm = new Map();
+    for (const m of DATA.months)
+      for (const a of (m.managers || []))
+        if (a.name === g.name)
+          for (const sh of a.shops) {
+            let t = sm.get(sh.code);
+            if (!t) { t = {...sh, sales_ex:0, revenue:0, net:0, net_ideal:0, roy:0, roy_std:0, subsidy:0, staff:0}; sm.set(sh.code, t); }
+            ['sales_ex','revenue','net','net_ideal','roy','roy_std','subsidy','staff'].forEach(k => t[k] += (sh[k]||0));
+          }
+    g.shops = [...sm.values()];
+  });
+  // 本部経費も合算。入っている月だけ足し、未入力は項目名を控えておく
+  const hi = new Map(), pend = new Set();
+  let people = 0;
+  for (const m of DATA.months) {
+    const h = m.honbu || {};
+    people = h.people || people;
+    for (const x of (h.items || [])) {
+      let g = hi.get(x.key);
+      if (!g) { g = {...x, amount: 0, months: 0}; hi.set(x.key, g); }
+      if (x.amount) { g.amount += x.amount; g.months++; } else pend.add(x.label);
+    }
+  }
+  const items = [...hi.values()];
+  const honbu = {people, items, total: items.reduce((t,x)=>t+(x.amount||0),0), pending: [...pend]};
+  return {ym: 'all', rows, managers, honbu, count: DATA.months.length};
+}
+
+function cur() { return CUR === 'all' ? ALLM : DATA.months[CUR]; }
 
 function renderMonths() {
   const el = document.getElementById('months');
   el.innerHTML = '';
-  DATA.months.forEach((m, i) => {
+  const tabs = [['all', `通算（${DATA.months.length}ヶ月）`],
+                ...DATA.months.map((m,i) => [i, m.ym.slice(0,4) + '年' + Number(m.ym.slice(4)) + '月'])];
+  tabs.forEach(([k, label]) => {
     const b = document.createElement('button');
-    b.textContent = m.ym.slice(0,4) + '年' + Number(m.ym.slice(4)) + '月';
+    b.textContent = label;
     b.setAttribute('role','tab');
-    b.setAttribute('aria-selected', i === CUR);
-    b.onclick = () => { CUR = i; renderMonths(); render(); };
+    b.setAttribute('aria-selected', k === CUR);
+    if (k === 'all') b.className = 'all';
+    b.onclick = () => { CUR = k; renderMonths(); render(); };
     el.appendChild(b);
   });
 }
 
-const SUM = ['sales_ex','roy','fee','margin_income','revenue','food','labor','staff','other','spend','net'];
+const SUM = ['sales_ex','roy','roy_std','fee','margin_income','revenue','food','labor','staff','other','subsidy','spend','net','net_ideal'];
+const ROWSUM = [...SUM, 'days', 'qty'];
 const total = rs => { const t = {n: rs.length}; SUM.forEach(k => t[k] = rs.reduce((s,r)=>s+(r[k]||0),0)); return t; };
 
 function render() {
-  const rows = DATA.months[CUR].rows, ym = DATA.months[CUR].ym;
+  const M = cur(); const rows = M.rows, ym = M.ym;
   const ALL = total(rows);
   const G = {}; ['運営委託','通常FC','直営'].forEach(k => G[k] = total(rows.filter(r => r.form === k)));
 
@@ -193,7 +289,7 @@ function render() {
   ].map(([l,v,s]) => `<div class="c"><span class="l">${l}</span><span class="v num">${v}</span><span class="s num">${s}</span></div>`).join('');
 
   document.getElementById('warn').innerHTML =
-    'ここに入っていない支出：<b>本部社員の人件費</b>。'
+    '「差引」は<b>店舗段階</b>の数字です。本部経費（社員の給与・立替経費・システム費など）は表の下でまとめて引いています。'
     + '月島本店の家賃補助 月75万円は「その他」に入れました。直営の家賃・水道光熱費は「その他22%」に含めています。';
 
   // ---- 表（広い画面）。横スクロールが出ないよう列幅を固定して詰める
@@ -274,12 +370,31 @@ function render() {
     + ['運営委託','通常FC','直営'].filter(k=>G[k].n).map(k=>sumCard(`${k}　${G[k].n}店`, G[k])).join('')
     + sumCard('13店 合計', ALL);
 
+  // ---- 本部経費（店舗に紐づかない費用）
+  const H = M.honbu || {people:0, items:[], total:0, pending:[]};
+  const hitems = (H.items || []);
+  const final = ALL.net - (H.total || 0);
+  document.getElementById('honbu-box').innerHTML = hitems.length ? `
+    <div class="honbu">
+      <div class="ht">本部経費（店舗に紐づかない費用）</div>
+      <dl class="hdl">
+        ${hitems.map(x => `<dt${x.amount?'':' class="pend"'}>${x.label}${x.note?`<small>${x.note}</small>`:''}</dt>
+          <dd class="num${x.amount?'':' pend'}">${x.amount ? '−'+yen(x.amount) : '未入力'}</dd>`).join('')}
+        <div class="sep"></div>
+        <dt>本部経費 計（入っているぶん）</dt><dd class="num"><b>−${yen(H.total||0)}</b></dd>
+        <dt class="big">全社の差引</dt>
+        <dd class="num big ${final>=0?'pos':'neg'}">${yen(final)}<span style="font-size:12px;font-weight:400;color:#6b7280">　${pct(final/ALL.sales_ex)}</span></dd>
+      </dl>
+      ${H.pending && H.pending.length ? `<div class="hw">まだ入っていない：${H.pending.join('／')}。
+        入るまで「全社の差引」は実際より大きく出ます。</div>` : ''}
+    </div>` : '';
+
   const labRate = G['運営委託'].sales_ex ? G['運営委託'].labor / G['運営委託'].sales_ex : 0;
   const notes = rows.filter(r => r.roy_note).map(r => `個別の取り決め：${r.short}＝${r.roy_note}`);
   document.getElementById('note').innerHTML =
     `<b>形態ごとの見方</b><br>`
     + `<b>運営委託</b>＝本部が運営を受託。業務委託費28%を受け取り、そこから店舗の給与を払う`
-    + `（${Number(ym.slice(4))}月は売上の${pct(labRate)}が人件費で、28%との差は${yen(G['運営委託'].fee - G['運営委託'].labor)}円）。<br>`
+    + `（${ym==='all'?'通算で':Number(ym.slice(4))+'月は'}売上の${pct(labRate)}が人件費で、28%との差は${yen(G['運営委託'].fee - G['運営委託'].labor)}円）。<br>`
     + `<b>通常FC</b>＝加盟店が運営。給与も加盟店が払うので勤怠に出てこない。<br>`
     + `<b>直営</b>＝売上がそのままうまプロの売上。食材仕入・人件費・その他経費（売上の22%）を引いた数字。<br><br>`
     + notes.map(s => s + '<br>').join('')
@@ -289,6 +404,28 @@ function render() {
 
   renderViews();
   renderAM();
+  renderTrend();
+}
+
+function renderTrend() {
+  const el = document.getElementById('trend');
+  if (DATA.months.length < 2) { el.hidden = true; return; }
+  el.hidden = false;
+  const ms = [...DATA.months].reverse();   // 古い順に並べる
+  const lbl = ms.map(m => `${Number(m.ym.slice(4))}月`);
+  const T = ms.map(m => total(m.rows));
+  const curI = ms.findIndex(m => m.ym === (CUR === 'all' ? null : DATA.months[CUR].ym));
+  const line = (name, pick, fmt) => `<tr><td>${name}</td>` +
+    T.map((t,i) => `<td class="num${i===curI?' cur':''}">${fmt(pick(t))}</td>`).join('') + '</tr>';
+  el.innerHTML = `<div class="ttl">月ごとの推移（13店合計）</div><table>
+    <thead><tr><th>項目</th>${lbl.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
+    ${line('税別売上', t=>t.sales_ex, yen)}
+    ${line('収入計', t=>t.revenue, yen)}
+    ${line('人件費', t=>t.labor, yen)}
+    ${line('支出計', t=>t.spend, yen)}
+    ${line('差引', t=>t.net, yen)}
+    ${line('対売上', t=>t.sales_ex?t.net/t.sales_ex:0, pct)}
+    </tbody></table>`;
 }
 
 let VIEW = 'shop';
@@ -309,6 +446,7 @@ function applyView() {
   document.querySelector('.wrap').style.display = shop ? '' : 'none';
   document.getElementById('cards').style.display = shop ? '' : 'none';
   document.getElementById('note').hidden = !shop;
+  document.getElementById('honbu-box').hidden = !shop;
   document.getElementById('am').hidden = shop;
   document.getElementById('sec-title').textContent =
     shop ? '店舗ごとの収支（出店順）' : 'エリアマネージャーごとの収支';
@@ -332,7 +470,7 @@ function idealWhy(a) {
 }
 
 function renderAM() {
-  const m = DATA.months[CUR];
+  const m = cur();
   const ms = m.managers || [], honbu = m.honbu || {people:0, pay:0};
   if (!ms.length) { document.getElementById('am').innerHTML = '<p>エリアマネージャーの登録がありません。</p>'; return; }
   const cards = ms.map(a => {
@@ -371,7 +509,8 @@ function renderAM() {
     <div class="honbu">
       <div>5人の合計：担当店の売上 <span class="num">${yen(amSales)}</span>　→　会社に残した利益 <b class="num">${yen(amNet)}</b>（<span class="num">${pct(amNet/amSales)}</span>）</div>
       <div style="margin-top:4px">本来の条件なら <b class="num pos">${yen(amIdeal)}</b>（<span class="num">${pct(amIdeal/amSales)}</span>）　差 <span class="num">${yen(amIdeal-amNet)}</span></div>
-      <div style="margin-top:6px">ここから本部社員${honbu.people}人の人件費 <span class="num">${honbu.pay?'−'+yen(honbu.pay):'（未入力）'}</span>
+      <div style="margin-top:6px">ここからさらに本部経費（社員${honbu.people}人の給与・立替経費・システム費など）
+        <span class="num">${honbu.total?'−'+yen(honbu.total):''}</span>${(honbu.pending||[]).length?`<span style="color:#8a5e1f">（${honbu.pending.join('／')}が未入力）</span>`:''}
         と、月島本店の家賃補助 <span class="num">−750,000</span> を引きます。</div>
     </div>
     <div class="note"><b>「会社に残した利益」</b>は、担当店の収入から 食材仕入・アルバイト人件費・直営のその他経費・本部からの補助・本人の給与 を引いた額です。<br>
