@@ -43,6 +43,10 @@ main{max-width:1500px;margin:0 auto;padding:14px 12px 48px}
 .hdl dt.big,.hdl dd.big{font-size:17px;font-weight:700;color:#111;padding-top:4px}
 .hdl .sep{grid-column:1/-1;border-top:1px solid #e5e7eb;margin:4px 0}
 .hw{margin-top:8px;font-size:12px;color:#8a5e1f;background:#fdf6e7;border-left:3px solid #d9a441;padding:6px 9px;border-radius:0 4px 4px 0}
+#trend td.allcol,#trend th.allcol{border-left:2px solid #c9d2df;background:#f4f6fa;font-weight:700;color:#111}
+#trend td.allcol.neg{color:var(--neg)}
+#ltrend td.avg{border-left:2px solid #c9d2df;background:#f4f6fa}
+.tnote{margin-top:7px;font-size:11.5px;color:#8a5e1f;background:#fdf6e7;border-left:3px solid #d9a441;padding:6px 9px;border-radius:0 4px 4px 0}
 .wrap2{overflow-x:auto;margin-top:14px}
 #ltrend{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;font-size:12.5px}
 #ltrend caption{caption-side:top;text-align:left;padding:11px 14px 8px;font-weight:700;color:var(--navy);font-size:13.5px}
@@ -437,27 +441,43 @@ function renderTrend() {
   el.hidden = false;
   const ms = [...DATA.months].reverse();   // 古い順に並べる
   const lbl = ms.map(m => `${Number(m.ym.slice(4))}月`);
-  const T = ms.map(m => { const t = total(m.rows); t.honbu = (m.honbu||{}).total || 0;
+  const T = ms.map(m => { const t = total(m.rows); const h = m.honbu || {};
+                          t.honbu = h.total || 0;
+                          // 本部経費がまるごと未入力の月は、全社の差引を出さない
+                          t.hok = (h.items || []).some(x => x.amount);
                           t.final = t.net - t.honbu;
                           const k = m.rows.filter(r => r.labor_known);
                           const sx = k.reduce((a,r)=>a+r.sales_ex,0);
                           t.lrate = sx ? k.reduce((a,r)=>a+r.labor+r.staff,0)/sx : 0;
                           return t; });
   const curI = ms.findIndex(m => m.ym === (CUR === 'all' ? null : DATA.months[CUR].ym));
+  // 全月を足した「通算」。率の行は合計どうしで割り直す
+  const A = {};
+  SUM.forEach(k => A[k] = T.reduce((a,t)=>a+(t[k]||0),0));
+  A.honbu = T.reduce((a,t)=>a+t.honbu, 0);
+  // 全社の差引の通算は、本部経費が入っている月だけで足す
+  A.net_hok = T.filter(t=>t.hok).reduce((a,t)=>a+t.net, 0);
+  A.sales_hok = T.filter(t=>t.hok).reduce((a,t)=>a+t.sales_ex, 0);
+  A.final = A.net_hok - A.honbu;
+  A.hok = true;
+  A.lrate = (() => { const rs = ms.flatMap(m => m.rows.filter(r => r.labor_known));
+    const sx = rs.reduce((a,r)=>a+r.sales_ex,0);
+    return sx ? rs.reduce((a,r)=>a+r.labor+r.staff,0)/sx : 0; })();
+  const cel = (v, fmt, sign, cls) =>
+    `<td class="num ${cls}${v===null?'':(sign&&v<0?' neg':'')}">${v===null?'—':fmt(v)}</td>`;
   const line = (name, pick, fmt, sign) => `<tr><td>${name}</td>` +
-    T.map((t,i) => { const v = pick(t);
-      return `<td class="num${i===curI?' cur':''}${sign&&v<0?' neg':''}">${fmt(v)}</td>`;
-    }).join('') + '</tr>';
+    T.map((t,i) => cel(pick(t), fmt, sign, i===curI?'cur':'')).join('')
+    + cel(pick(A), fmt, sign, 'allcol') + '</tr>';
   el.innerHTML = `<div class="ttl">月ごとの推移（13店合計）</div><table>
-    <thead><tr><th>項目</th>${lbl.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
+    <thead><tr><th>項目</th>${lbl.map(x=>`<th>${x}</th>`).join('')}<th class="allcol">通算</th></tr></thead><tbody>
     ${line('税別売上', t=>t.sales_ex, yen)}
     ${line('収入計', t=>t.revenue, yen)}
     ${line('人件費', t=>t.labor, yen)}
     ${line('人件費率（本部運営9店）', t=>t.lrate, pct)}\n    ${line('支出計', t=>t.spend, yen)}
     ${line('差引（店舗段階）', t=>t.net, yen)}
-    ${line('本部経費', t=>-t.honbu, yen)}
-    ${line('全社の差引', t=>t.final, yen, 1)}
-    ${line('対売上', t=>t.sales_ex?t.final/t.sales_ex:0, pct, 1)}
+    ${line('本部経費', t=>t.hok?-t.honbu:null, yen)}
+    ${line('全社の差引', t=>t.hok?t.final:null, yen, 1)}
+    ${line('対売上', t=>t.hok?(t.sales_hok||t.sales_ex?t.final/(t.sales_hok||t.sales_ex):0):null, pct, 1)}
     </tbody></table>`;
 }
 
@@ -497,8 +517,11 @@ function renderLaborTrend() {
       + `<td class="num avg">${pct(avg)}</td></tr>`;
   };
 
+  const noStaff = ms.filter(m => !m.rows.some(r => r.staff)).map(m => Number(m.ym.slice(4)) + '月');
   el.innerHTML = `<caption class="ttl">人件費率の推移　アルバイト＋エリアマネージャー ÷ 税別売上<br>
-      <small>本部が給与を払っている店だけ。FC4店は加盟店が払うため出てきません。33%以上は色を付けています</small></caption>
+      <small>本部が給与を払っている店だけ。FC4店は加盟店が払うため出てきません。33%以上は色を付けています${
+        noStaff.length ? `<br><b style="color:#8a5e1f">${noStaff.join('・')}はエリアマネージャーの給与が未入力のため、アルバイトだけの率です（実際はこれより高くなります）</b>` : ''
+      }</small></caption>
     <thead><tr><th>店舗</th>${lbl.map(x=>`<th class="r">${x}</th>`).join('')}<th class="r">通算</th></tr></thead>
     <tbody>${body}
       ${grp('運営委託', r => r.form === '運営委託', 'sub')}
