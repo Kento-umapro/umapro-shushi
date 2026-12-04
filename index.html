@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>うまプロ収支</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#141618; --sub:#6b7280; --line:#e2e6eb; --bg:#f6f7f9; --card:#fff;
+  --navy:#1f3a5f; --in:#1f5c92; --out:#8c4a3f; --good:#15803d; --bad:#b91c1c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif;
+  font-size:15px; line-height:1.6; -webkit-text-size-adjust:100%;
+}
+.num{font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1}
+header{background:var(--navy);color:#fff;padding:18px 16px}
+header h1{margin:0;font-size:19px;letter-spacing:.02em}
+header p{margin:4px 0 0;font-size:12px;opacity:.75}
+main{max-width:1180px;margin:0 auto;padding:16px 12px 56px}
+
+/* 合言葉 */
+#gate{max-width:360px;margin:16vh auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}
+#gate h2{margin:0 0 4px;font-size:16px}
+#gate p{margin:0 0 14px;font-size:12.5px;color:var(--sub)}
+#gate input{width:100%;padding:11px 12px;font-size:16px;border:1px solid var(--line);border-radius:8px}
+#gate button{width:100%;margin-top:10px;padding:11px;font-size:15px;font-weight:700;color:#fff;background:var(--navy);border:0;border-radius:8px;cursor:pointer}
+#gate .err{color:var(--bad);font-size:12.5px;margin-top:8px;min-height:1em}
+
+/* 月タブ */
+.months{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.months button{padding:7px 14px;font-size:13.5px;border:1px solid var(--line);background:var(--card);border-radius:999px;cursor:pointer;color:var(--sub)}
+.months button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
+
+/* KPI */
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.kpi .c{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:10px;padding:12px}
+.kpi .l{font-size:11.5px;color:var(--sub);display:block}
+.kpi .v{font-size:21px;font-weight:700;display:block;margin:2px 0}
+.kpi .s{font-size:11.5px;color:var(--sub)}
+
+.warn{background:#fdf6e7;border-left:4px solid #d9a441;border-radius:0 8px 8px 0;padding:11px 14px;font-size:12.5px;margin-bottom:16px}
+h2.sec{font-size:15px;margin:22px 0 8px;padding-left:9px;border-left:4px solid var(--navy)}
+
+/* 表 */
+.wrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:900px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);font-size:12.5px;white-space:nowrap}
+thead th{background:var(--navy);color:#fff;font-weight:500;font-size:11.5px;text-align:center;position:sticky;top:0}
+thead th.gi{background:var(--in)} thead th.gs{background:var(--out)}
+td.r,th.r{text-align:right}
+td.in{background:#f4f8fc} td.out{background:#fcf6f4}
+tbody tr:hover td{background:#eef2f7}
+tr.choku td.base{background:#fdf8ef}
+tr.sub td{background:#eef1f5;font-weight:700}
+tr.all td{background:#dde3ec;font-weight:700}
+.tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:10.5px;color:#fff}
+.t-itaku{background:#2a6fb0}.t-fc{background:#1a7f4b}.t-choku{background:#b07a2a}
+.mini{display:block;font-size:10px;color:var(--sub)}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.note{font-size:12px;color:var(--sub);margin-top:10px;line-height:1.75}
+.note b{color:var(--ink)}
+footer{margin-top:26px;font-size:11.5px;color:var(--sub);text-align:center}
+@media(max-width:820px){
+  .kpi{grid-template-columns:repeat(2,1fr)}
+  header h1{font-size:17px}
+  main{padding:12px 8px 48px}
+}
+</style>
+</head>
+<body>
+<div id="gate">
+  <h2>うまプロ収支</h2>
+  <p>合言葉を入れてください</p>
+  <input id="pass" type="password" autocomplete="current-password" placeholder="合言葉">
+  <button id="go">開く</button>
+  <div class="err" id="err"></div>
+</div>
+
+<div id="app" hidden>
+<header>
+  <h1>うまプロ収支</h1>
+  <p id="head-sub"></p>
+</header>
+<main>
+  <div class="months" id="months" role="tablist"></div>
+  <div class="kpi" id="kpi"></div>
+  <div class="warn" id="warn"></div>
+  <h2 class="sec">店舗ごとの収支（出店順）</h2>
+  <div class="wrap"><table id="tbl"></table></div>
+  <div class="note" id="note"></div>
+  <footer>社外秘。閲覧後は画面を閉じてください。</footer>
+</main>
+</div>
+
+<script>
+const ITER = 200000, FORM_CLS = {'運営委託':'t-itaku','通常FC':'t-fc','直営':'t-choku'};
+let KEY = null, DATA = null, CUR = 0;
+
+const b64 = s => Uint8Array.from(atob(s.trim()), c => c.charCodeAt(0));
+const yen = n => Math.round(n).toLocaleString('ja-JP');
+const pct = n => (n * 100).toFixed(1) + '%';
+
+async function deriveKey(pass) {
+  const salt = b64(await (await fetch('salt.txt', {cache:'no-store'})).text());
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:ITER, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+}
+async function decryptUrl(url) {
+  const buf = await (await fetch(url, {cache:'no-store'})).arrayBuffer();
+  return crypto.subtle.decrypt({name:'AES-GCM', iv:buf.slice(0,12)}, KEY, buf.slice(12));
+}
+
+async function open_(pass) {
+  const err = document.getElementById('err');
+  err.textContent = '読み込み中…';
+  try {
+    KEY = await deriveKey(pass);
+    DATA = JSON.parse(new TextDecoder().decode(await decryptUrl('data.bin')));
+  } catch (e) { err.textContent = '合言葉が違います'; return; }
+  sessionStorage.setItem('p', pass);
+  document.getElementById('gate').hidden = true;
+  document.getElementById('app').hidden = false;
+  document.getElementById('head-sub').textContent =
+    'どてっぱん13店／本部（株式会社うまプロ）の収入と、店舗段階の支出　更新 ' + DATA.updated;
+  renderMonths(); render();
+}
+
+function renderMonths() {
+  const el = document.getElementById('months');
+  el.innerHTML = '';
+  DATA.months.forEach((m, i) => {
+    const b = document.createElement('button');
+    b.textContent = m.ym.slice(0,4) + '年' + Number(m.ym.slice(4)) + '月';
+    b.setAttribute('role','tab');
+    b.setAttribute('aria-selected', i === CUR);
+    b.onclick = () => { CUR = i; renderMonths(); render(); };
+    el.appendChild(b);
+  });
+}
+
+const SUM = ['sales_ex','roy','fee','margin_income','revenue','food','labor','spend','net'];
+const total = rs => { const t = {n: rs.length}; SUM.forEach(k => t[k] = rs.reduce((s,r)=>s+(r[k]||0),0)); return t; };
+
+function render() {
+  const rows = DATA.months[CUR].rows, ym = DATA.months[CUR].ym;
+  const ALL = total(rows);
+  const G = {}; ['運営委託','通常FC','直営'].forEach(k => G[k] = total(rows.filter(r => r.form === k)));
+
+  document.getElementById('kpi').innerHTML = [
+    ['13店の店頭売上（税別）', yen(ALL.sales_ex), ''],
+    ['うまプロの収入計', yen(ALL.revenue), '店頭売上比 ' + pct(ALL.revenue/ALL.sales_ex)],
+    ['店舗の支出（食材・人件費）', yen(ALL.spend), '人件費 ' + yen(ALL.labor)],
+    ['差引（店舗段階）', yen(ALL.net), '店頭売上比 ' + pct(ALL.net/ALL.sales_ex)],
+  ].map(([l,v,s]) => `<div class="c"><span class="l">${l}</span><span class="v num">${v}</span><span class="s num">${s}</span></div>`).join('');
+
+  document.getElementById('warn').innerHTML =
+    'ここに入っていない支出：<b>本部社員の人件費</b>／<b>家賃</b>（月島本店の家賃補助 月75万円を含む）／水道光熱費／その他の販管費。'
+    + '差引はこれらを引く前の数字です。';
+
+  const head = `<thead>
+    <tr><th rowspan="2">No</th><th rowspan="2">店舗</th><th rowspan="2">オープン</th><th rowspan="2">形態</th>
+    <th rowspan="2" class="r">営業日</th><th rowspan="2" class="r">税別売上</th>
+    <th colspan="4" class="gi">収入</th><th colspan="2" class="gs">支出</th>
+    <th rowspan="2" class="r">差引</th><th rowspan="2" class="r">対売上</th></tr>
+    <tr><th class="r gi">ロイヤリティ</th><th class="r gi">業務委託費28%</th><th class="r gi">MPS仕入差額</th><th class="r gi">収入計</th>
+    <th class="r gs">食材仕入</th><th class="r gs">人件費</th></tr></thead>`;
+
+  const row = r => {
+    const ck = r.form === '直営';
+    const roy = ck ? '—' : `${yen(r.roy)}<span class="mini">${(r.roy_rate*100).toFixed(0)}%${r.roy_note?'・個別':''}</span>`;
+    const rev = ck ? `${yen(r.revenue)}<span class="mini">売上そのもの</span>` : `<b>${yen(r.revenue)}</b>`;
+    return `<tr class="${ck?'choku':''}">
+      <td class="r base num">${r.no}</td><td class="base">${r.short}</td><td class="base num">${r.open}</td>
+      <td class="base"><span class="tag ${FORM_CLS[r.form]}">${r.form}</span></td>
+      <td class="r base num">${r.days}</td><td class="r base num">${yen(r.sales_ex)}</td>
+      <td class="r in num">${roy}</td><td class="r in num">${r.fee?yen(r.fee):'—'}</td>
+      <td class="r in num">${ck?'—':yen(r.margin_income)}</td><td class="r in num">${rev}</td>
+      <td class="r out num">${r.food?yen(r.food):'—'}</td>
+      <td class="r out num">${r.labor_known?yen(r.labor):'—'}</td>
+      <td class="r num ${r.net>=0?'pos':'neg'}"><b>${yen(r.net)}</b></td>
+      <td class="r num">${pct(r.net_ratio)}</td></tr>`;
+  };
+  const sub = (label, g, cls) => `<tr class="${cls}"><td></td><td colspan="4">${label}</td>
+      <td class="r num">${yen(g.sales_ex)}</td><td class="r num">${yen(g.roy)}</td><td class="r num">${yen(g.fee)}</td>
+      <td class="r num">${yen(g.margin_income)}</td><td class="r num">${yen(g.revenue)}</td>
+      <td class="r num">${g.food?yen(g.food):'—'}</td><td class="r num">${yen(g.labor)}</td>
+      <td class="r num">${yen(g.net)}</td><td class="r num">${g.sales_ex?pct(g.net/g.sales_ex):'—'}</td></tr>`;
+
+  document.getElementById('tbl').innerHTML = head + '<tbody>'
+    + rows.map(row).join('')
+    + ['運営委託','通常FC','直営'].filter(k=>G[k].n).map(k=>sub(`${k}　${G[k].n}店`, G[k], 'sub')).join('')
+    + sub('13店 合計', ALL, 'all') + '</tbody>';
+
+  const labRate = G['運営委託'].sales_ex ? G['運営委託'].labor / G['運営委託'].sales_ex : 0;
+  const notes = rows.filter(r => r.roy_note).map(r => `個別の取り決め：${r.short}＝${r.roy_note}`);
+  document.getElementById('note').innerHTML =
+    `<b>形態ごとの見方</b><br>`
+    + `<b>運営委託</b>＝本部が運営を受託。業務委託費28%を受け取り、そこから店舗の給与を払う`
+    + `（${ym.slice(4)}月は売上の${pct(labRate)}が人件費で、28%との差は${yen(G['運営委託'].fee - G['運営委託'].labor)}円）。<br>`
+    + `<b>通常FC</b>＝加盟店が運営。給与も加盟店が払うので勤怠に出てこない（人件費「—」）。<br>`
+    + `<b>直営</b>＝売上がそのままうまプロの売上。食材仕入（MPSへの支払額）と人件費を引いた段階の数字。<br><br>`
+    + notes.map(s => s + '<br>').join('')
+    + `売上＝ダイニーの「売価(税抜)×販売数」（チップ除く）。会計上の売上とは差が出ます。<br>`
+    + `MPS仕入差額＝内部請求（店舗へ請求）− 請求（うまプロがMPS業者へ支払）。直営は内部取引なので収入に入れていません。<br>`
+    + `人件費＝ダイニー勤怠「店舗別人件費」の給与額（通勤手当込み）。`;
+}
+
+document.getElementById('go').onclick = () => open_(document.getElementById('pass').value);
+document.getElementById('pass').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('go').click(); });
+const saved = sessionStorage.getItem('p');
+if (saved) open_(saved); else document.getElementById('pass').focus();
+</script>
+</body>
+</html>
