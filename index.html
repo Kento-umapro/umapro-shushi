@@ -46,6 +46,9 @@ main{max-width:1500px;margin:0 auto;padding:14px 12px 48px}
 #trend td.allcol,#trend th.allcol{border-left:2px solid #c9d2df;background:#f4f6fa;font-weight:700;color:#111}
 #trend td.allcol.neg{color:var(--neg)}
 #ltrend td.avg{border-left:2px solid #c9d2df;background:#f4f6fa}
+.kari{display:inline-block;margin-left:5px;padding:0 5px;border-radius:3px;background:#fdf0dc;color:#9a6a16;font-size:10.5px;font-weight:600;vertical-align:middle}
+.mini.kari{display:block;margin:1px 0 0;padding:0;background:none;font-size:10px;color:#9a6a16}
+.hmemo{font-size:11.5px;color:#8a5e1f;margin:-4px 0 8px}
 .tnote{margin-top:7px;font-size:11.5px;color:#8a5e1f;background:#fdf6e7;border-left:3px solid #d9a441;padding:6px 9px;border-radius:0 4px 4px 0}
 .wrap2{overflow-x:auto;margin-top:14px}
 #ltrend{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;font-size:12.5px}
@@ -216,12 +219,13 @@ function buildAll() {
     for (const r of m.rows) {
       let a = byCode.get(r.code);
       if (!a) {
-        a = {...r, _rates: new Set(), _notes: new Set()};
+        a = {...r, assumed: false, _rates: new Set(), _notes: new Set()};
         ROWSUM.forEach(k => a[k] = 0);
         byCode.set(r.code, a);
       }
       ROWSUM.forEach(k => a[k] += (r[k] || 0));
       if (r.sales_ex) a._rates.add(r.roy_rate);
+      a.assumed = a.assumed || r.assumed;
       if (r.roy_note) a._notes.add(r.roy_note);
       a.labor_known = a.labor_known || r.labor_known;
     }
@@ -273,7 +277,12 @@ function buildAll() {
     }
   }
   const items = [...hi.values()];
-  const honbu = {people, items, total: items.reduce((t,x)=>t+(x.amount||0),0), pending: [...pend]};
+  const honbu = {people, items, total: items.reduce((t,x)=>t+(x.amount||0),0), pending: [...pend],
+                 estimated: DATA.months.some(m => (m.honbu||{}).estimated),
+                 memo: DATA.months.some(m => (m.honbu||{}).estimated)
+                   ? DATA.months.filter(m=>(m.honbu||{}).estimated)
+                       .map(m=>Number(m.ym.slice(4))+'月').reverse().join('・') + 'は4月分を日数で按分した見込みです'
+                   : ''};
   return {ym: 'all', rows, managers, honbu, count: DATA.months.length};
 }
 
@@ -336,7 +345,7 @@ function render() {
     return `<tr class="${ck?'choku':''}">
       <td class="base"><span class="shop">${r.no}. ${r.short}</span> <span class="tag ${FORM_CLS[r.form]}">${r.form}</span>
         <span class="mini num">${r.open}・${r.days}日</span></td>
-      <td class="r base num">${yen(r.sales_ex)}</td>
+      <td class="r base num">${yen(r.sales_ex)}${r.assumed?'<span class="mini kari">仮の数字</span>':''}</td>
       <td class="r in num">${roy}</td><td class="r in num">${r.fee?yen(r.fee):'—'}</td>
       <td class="r in num">${ck?'—':yen(r.margin_income)}</td><td class="r in num">${rev}</td>
       <td class="r out num">${r.food?yen(r.food):'—'}</td>
@@ -368,7 +377,7 @@ function render() {
       <h3>${r.no}. ${r.short} <span class="tag ${FORM_CLS[r.form]}">${r.form}</span>
         <small>${r.open}・${r.days}日</small></h3>
       <dl>
-        ${line('税別売上', yen(r.sales_ex))}
+        ${line('税別売上', yen(r.sales_ex) + (r.assumed?' <span class="kari">仮</span>':''))}
         <div class="sep"></div>
         ${ck ? line('売上がそのまま収入', yen(r.revenue))
              : line(`ロイヤリティ ${(r.roy_rate*100).toFixed(0)}%${r.roy_note?'（個別）':''}`, yen(r.roy))
@@ -404,7 +413,8 @@ function render() {
   const final = ALL.net - (H.total || 0);
   document.getElementById('honbu-box').innerHTML = hitems.length ? `
     <div class="honbu">
-      <div class="ht">本部経費（店舗に紐づかない費用）</div>
+      <div class="ht">本部経費（店舗に紐づかない費用）${H.estimated?'<span class="kari">見込み</span>':''}</div>
+      ${H.memo ? `<div class="hmemo">${H.memo}</div>` : ''}
       <dl class="hdl">
         ${hitems.map(x => `<dt${x.amount?'':' class="pend"'}>${x.label}${x.note?`<small>${x.note}</small>`:''}</dt>
           <dd class="num${x.amount?'':' pend'}">${x.amount ? '−'+yen(x.amount) : '未入力'}</dd>`).join('')}
@@ -478,7 +488,17 @@ function renderTrend() {
     ${line('本部経費', t=>t.hok?-t.honbu:null, yen)}
     ${line('全社の差引', t=>t.hok?t.final:null, yen, 1)}
     ${line('対売上', t=>t.hok?(t.sales_hok||t.sales_ex?t.final/(t.sales_hok||t.sales_ex):0):null, pct, 1)}
-    </tbody></table>`;
+    </tbody></table>
+    ${(() => {
+      const miss = ms.filter((m,i)=>!T[i].hok).map(m=>Number(m.ym.slice(4))+'月');
+      const est = ms.filter(m=>(m.honbu||{}).estimated).map(m=>Number(m.ym.slice(4))+'月');
+      const asm = ms.filter(m=>m.rows.some(r=>r.assumed)).map(m=>Number(m.ym.slice(4))+'月');
+      const ks = [];
+      if (miss.length) ks.push(`本部経費が未入力の月（${miss.join('・')}）は「—」にしています。「全社の差引」の通算は、本部経費が入っている月だけを足した数字です。`);
+      if (est.length) ks.push(`<b>${est.join('・')}</b>の本部経費は、給与一覧が未入手のため<b>4月分を日数で按分した見込み</b>です。`);
+      if (asm.length) ks.push(`<b>${asm.join('・')}</b>は、なんば北心斎橋の売上がダイニーに無いため<b>月500万円で仮計算</b>しています。`);
+      return ks.length ? `<div class="tnote">${ks.join('<br>')}</div>` : '';
+    })()}`;
 }
 
 /** 店舗別の人件費率（アルバイト＋エリアマネージャー ÷ 税別売上）の推移 */
