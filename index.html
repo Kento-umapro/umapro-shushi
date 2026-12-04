@@ -76,6 +76,11 @@ footer{margin-top:22px;font-size:11.5px;color:var(--sub);text-align:center}
 .amc .sep{grid-column:1/-1;border-top:1px dashed var(--line);margin:4px 0}
 .amc .big{font-size:17px;font-weight:700}
 .amc .pend{color:var(--bad);font-size:11.5px}
+.amc .ideal{margin-top:10px;padding:8px 10px;background:#f3f7f4;border:1px dashed #b7cfc0;border-radius:8px}
+.amc .ideal .t{font-size:11px;color:var(--sub)}
+.amc .ideal .v{font-size:16px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline}
+.amc .ideal .v .r{font-size:12px;font-weight:400;color:var(--sub)}
+.amc .ideal .why{font-size:10.5px;color:var(--sub);margin-top:3px;line-height:1.45}
 .honbu{background:#fdf6e7;border:1px solid #e7d9b4;border-radius:10px;padding:13px 15px;margin-top:10px;font-size:13px}
 .honbu b{font-size:17px}
 
@@ -188,8 +193,8 @@ function render() {
   ].map(([l,v,s]) => `<div class="c"><span class="l">${l}</span><span class="v num">${v}</span><span class="s num">${s}</span></div>`).join('');
 
   document.getElementById('warn').innerHTML =
-    'ここに入っていない支出：<b>本部社員の人件費</b>／<b>月島本店の家賃補助 月75万円</b>。'
-    + '直営の家賃・水道光熱費は「その他22%」に含めています。';
+    'ここに入っていない支出：<b>本部社員の人件費</b>。'
+    + '月島本店の家賃補助 月75万円は「その他」に入れました。直営の家賃・水道光熱費は「その他22%」に含めています。';
 
   // ---- 表（広い画面）。横スクロールが出ないよう列幅を固定して詰める
   const head = `<colgroup>
@@ -217,7 +222,7 @@ function render() {
       <td class="r out num">${r.food?yen(r.food):'—'}</td>
       <td class="r out num">${r.labor_known?yen(r.labor):'—'}</td>
       <td class="r out num">${r.staff?yen(r.staff):'—'}</td>
-      <td class="r out num">${r.other?yen(r.other):'—'}</td>
+      <td class="r out num">${r.other||r.subsidy?yen(r.other+r.subsidy):'—'}${r.subsidy?`<span class="mini">補助${yen(r.subsidy)}</span>`:''}</td>
       <td class="r num ${r.net>=0?'pos':'neg'}"><b>${yen(r.net)}</b></td>
       <td class="r num">${pct(r.net_ratio)}</td></tr>`;
   };
@@ -225,7 +230,7 @@ function render() {
       <td class="r num">${yen(g.sales_ex)}</td><td class="r num">${yen(g.roy)}</td><td class="r num">${yen(g.fee)}</td>
       <td class="r num">${yen(g.margin_income)}</td><td class="r num">${yen(g.revenue)}</td>
       <td class="r num">${g.food?yen(g.food):'—'}</td><td class="r num">${yen(g.labor)}</td>
-      <td class="r num">${g.staff?yen(g.staff):'—'}</td><td class="r num">${g.other?yen(g.other):'—'}</td>
+      <td class="r num">${g.staff?yen(g.staff):'—'}</td><td class="r num">${(g.other+g.subsidy)?yen(g.other+g.subsidy):'—'}</td>
       <td class="r num">${yen(g.net)}</td><td class="r num">${g.sales_ex?pct(g.net/g.sales_ex):'—'}</td></tr>`;
 
   document.getElementById('tbl').innerHTML = head + '<tbody>'
@@ -234,7 +239,6 @@ function render() {
     + sub('13店 合計', ALL, 'all') + '</tbody>';
 
   // ---- カード（狭い画面）。横に動かさずに全部読める
-  const line = (t, v, cls) => v === null ? '' : `<dt>${t}</dt><dd class="num ${cls||''}">${v}</dd>`;
   const card = r => {
     const ck = r.form === '直営';
     return `<div class="card ${ck?'choku':''}">
@@ -253,6 +257,7 @@ function render() {
         ${r.labor_known ? line('人件費（アルバイト）', '−' + yen(r.labor)) : line('人件費', '加盟店が負担')}
         ${r.staff ? line('社員（エリアマネージャー）', '−' + yen(r.staff)) : ''}
         ${r.other ? line('その他（売上の22%）', '−' + yen(r.other)) : ''}
+        ${r.subsidy ? line(r.subsidy_label || '本部からの補助', '−' + yen(r.subsidy)) : ''}
         <div class="sep"></div>
         <dt class="big">差引</dt><dd class="num big ${r.net>=0?'pos':'neg'}">${yen(r.net)}　<span style="font-size:12px;font-weight:400">${pct(r.net_ratio)}</span></dd>
       </dl></div>`;
@@ -310,6 +315,22 @@ function applyView() {
   if (!shop) { document.querySelector('.wrap').style.display = 'none'; document.getElementById('cards').style.display = 'none'; }
 }
 
+const line = (t, v, cls) => v === null ? '' : `<dt>${t}</dt><dd class="num ${cls||''}">${v}</dd>`;
+
+function idealWhy(a) {
+  const w = [];
+  const d = a.roy_std - a.roy;
+  if (d > 0) {
+    const names = a.shops.filter(s => s.roy_std > s.roy).map(s => s.short).join('・');
+    w.push(`${names}のロイヤリティを通常の率に戻すと ＋${yen(d)}`);
+  }
+  if (a.subsidy > 0) {
+    const s2 = a.shops.find(s => s.subsidy > 0);
+    w.push(`${s2 ? s2.short : ''}の${s2 && s2.subsidy_label ? s2.subsidy_label : '補助'}を外すと ＋${yen(a.subsidy)}`);
+  }
+  return w.length ? w.join('／') : '個別の取り決めも補助もないので、上と同じです';
+}
+
 function renderAM() {
   const m = DATA.months[CUR];
   const ms = m.managers || [], honbu = m.honbu || {people:0, pay:0};
@@ -331,21 +352,31 @@ function renderAM() {
         <dt>食材仕入</dt><dd class="num">${a.food?'−'+yen(a.food):'—'}</dd>
         <dt>人件費（アルバイト）</dt><dd class="num">−${yen(a.labor)}</dd>
         <dt>その他（直営22%）</dt><dd class="num">${a.other?'−'+yen(a.other):'—'}</dd>
+        ${a.subsidy ? line('本部からの補助', '−' + yen(a.subsidy)) : ''}
         <dt>本人の給与</dt><dd class="num ${a.pay?'':'pend'}">${a.pay?'−'+yen(a.pay):'未入力'}</dd>
         <div class="sep"></div>
         <dt class="big">会社に残した利益</dt>
         <dd class="num big ${a.net>=0?'pos':'neg'}">${yen(a.net)}<span style="font-size:12px;font-weight:400;color:#6b7280">　${pct(a.net_ratio)}</span></dd>
-      </dl></div>`;
+      </dl>
+      <div class="ideal">
+        <div class="t">本来の条件なら</div>
+        <div class="v num ${a.net_ideal>=0?'pos':'neg'}">${yen(a.net_ideal)}<span class="r num">${pct(a.net_ideal_ratio)}</span></div>
+        <div class="why">${idealWhy(a)}</div>
+      </div></div>`;
   }).join('');
   const amNet = ms.reduce((t,a)=>t+a.net, 0);
+  const amIdeal = ms.reduce((t,a)=>t+a.net_ideal, 0);
   const amSales = ms.reduce((t,a)=>t+a.sales_ex, 0);
   document.getElementById('am').innerHTML = `<div class="amgrid">${cards}</div>
     <div class="honbu">
       <div>5人の合計：担当店の売上 <span class="num">${yen(amSales)}</span>　→　会社に残した利益 <b class="num">${yen(amNet)}</b>（<span class="num">${pct(amNet/amSales)}</span>）</div>
+      <div style="margin-top:4px">本来の条件なら <b class="num pos">${yen(amIdeal)}</b>（<span class="num">${pct(amIdeal/amSales)}</span>）　差 <span class="num">${yen(amIdeal-amNet)}</span></div>
       <div style="margin-top:6px">ここから本部社員${honbu.people}人の人件費 <span class="num">${honbu.pay?'−'+yen(honbu.pay):'（未入力）'}</span>
         と、月島本店の家賃補助 <span class="num">−750,000</span> を引きます。</div>
     </div>
-    <div class="note">「会社に残した利益」は、担当店の収入から 食材仕入・アルバイト人件費・直営のその他経費・本人の給与 を引いた額です。
+    <div class="note"><b>「会社に残した利益」</b>は、担当店の収入から 食材仕入・アルバイト人件費・直営のその他経費・本部からの補助・本人の給与 を引いた額です。<br>
+    <b>「本来の条件なら」</b>は、期間限定や個別のロイヤリティを通常の率（運営委託10%・通常FC5%）に戻し、本部が出している補助を外した姿です。
+    どちらもエリアマネージャーの判断ではないため、評価はこちらで見るのが公平です。<br>
     本人の給与は担当店の売上で按分して各店に乗せているので、合計すると給与の全額が引かれます。<br>
     FC店（向ヶ丘遊園・登戸・なんば北心斎橋・刈谷駅前）は加盟店が運営しているため、エリアマネージャーの担当外です。</div>`;
 }
