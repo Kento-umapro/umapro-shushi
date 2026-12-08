@@ -65,6 +65,12 @@ main{max-width:1500px;margin:0 auto;padding:14px 12px 48px}
 .rt tr.all td{background:#e8ecf2}
 .rt tr.sub td.hot,.rt tr.all td.hot{background:#f8dede}
 .rt .shop{font-weight:600}
+.rt td.kind{color:#6b7280;font-size:11.5px;padding-left:2px;white-space:nowrap}
+.rt td[rowspan]{vertical-align:middle}
+.rt tbody tr.k0 td{border-top:2px solid #c9d2df}
+.rt tbody tr.k1 td,.rt tbody tr.k2 td{border-top:1px dotted #e6eaf1}
+.rt tbody tr.k2 td.kind,.rt tbody tr.k2 td.num{font-weight:700;color:#1f2937}
+.rt tbody tr.k2 td.num.hot{color:#a4303f}
 td.hl,th.hl{background:#f3f6fb}
 td.hl{font-weight:600;color:#1f3b63}
 tr.sub td.hl,tr.all td.hl{background:#e4eaf3}
@@ -171,7 +177,6 @@ footer{margin-top:22px;font-size:11.5px;color:var(--sub);text-align:center}
   <div class="cards" id="cards"></div>
   <div id="am" hidden></div>
   <div class="wrap2"><table id="ltrend" class="rt"></table></div>
-  <div class="wrap2"><table id="ctrend" class="rt"></table></div>
   <div class="wrap2"><table id="mtrend" class="rt"></table></div>
   <div id="honbu-box"></div>
   <div class="note" id="note"></div>
@@ -468,6 +473,9 @@ function renderTrend() {
                           const c = m.rows.filter(r => r.sales_ex && r.cost_ex/r.sales_ex >= 0.05);
                           const cx = c.reduce((a,r)=>a+r.sales_ex,0);
                           t.crate = cx ? c.reduce((a,r)=>a+r.cost_ex,0)/cx : 0;
+                          const fl = m.rows.filter(r => r.labor_known && r.sales_ex && r.cost_ex/r.sales_ex >= 0.05);
+                          const fx = fl.reduce((a,r)=>a+r.sales_ex,0);
+                          t.flrate = fx ? fl.reduce((a,r)=>a+r.labor+r.staff+r.cost_ex,0)/fx : 0;
                           return t; });
   const curI = ms.findIndex(m => m.ym === (CUR === 'all' ? null : DATA.months[CUR].ym));
   // 全月を足した「通算」。率の行は合計どうしで割り直す
@@ -485,6 +493,9 @@ function renderTrend() {
   A.crate = (() => { const rs = ms.flatMap(m => m.rows.filter(r => r.sales_ex && r.cost_ex/r.sales_ex >= 0.05));
     const sx = rs.reduce((a,r)=>a+r.sales_ex,0);
     return sx ? rs.reduce((a,r)=>a+r.cost_ex,0)/sx : 0; })();
+  A.flrate = (() => { const rs = ms.flatMap(m => m.rows.filter(r => r.labor_known && r.sales_ex && r.cost_ex/r.sales_ex >= 0.05));
+    const sx = rs.reduce((a,r)=>a+r.sales_ex,0);
+    return sx ? rs.reduce((a,r)=>a+r.labor+r.staff+r.cost_ex,0)/sx : 0; })();
   const cel = (v, fmt, sign, cls) =>
     `<td class="num ${cls}${v===null?'':(sign&&v<0?' neg':'')}">${v===null?'—':fmt(v)}</td>`;
   const line = (name, pick, fmt, sign) => `<tr><td>${name}</td>` +
@@ -496,7 +507,8 @@ function renderTrend() {
     ${line('収入計', t=>t.revenue, yen)}
     ${line('人件費', t=>t.labor, yen)}
     ${line('人件費率（本部運営9店）', t=>t.lrate, pct)}
-    ${line('食材費率（理論原価・原価を入れている店）', t=>t.crate, pct)}\n    ${line('支出計', t=>t.spend, yen)}
+    ${line('食材費率（理論原価・原価を入れている店）', t=>t.crate, pct)}
+    ${line('<b>FL計（人件費＋食材費）</b>', t=>t.flrate, pct)}\n    ${line('支出計', t=>t.spend, yen)}
     ${line('差引（店舗段階）', t=>t.net, yen)}
     ${line('本部経費', t=>t.hok?-t.honbu:null, yen)}
     ${line('全社の差引', t=>t.hok?t.final:null, yen, 1)}
@@ -514,9 +526,7 @@ function renderTrend() {
     })()}`;
 }
 
-/** 食材費率の推移。2つの見方を別の表で出す
- *  ① 理論原価率＝ダイニーのレシピ原価×販売数 ÷ 税別売上（メニュー設計どおりに作れていたら、の原価）
- *  ② MPS仕入率＝本部が店舗に請求した仕入額 ÷ 税別売上（実際に入れた食材。在庫と発注のタイミングでブレる） */
+/** MPS仕入率の推移。上の表の食材費はレシピどおりの原価、こちらは実際に店へ入れた食材の金額 */
 function renderFoodTrend() {
   const ms = [...DATA.months].reverse();
   const lbl = ms.map(m => `${Number(m.ym.slice(4))}月`);
@@ -561,18 +571,7 @@ function renderFoodTrend() {
       </tbody>`;
   };
 
-  // ① 理論原価率。ダイニーにレシピ原価を入れていない店（率が5%未満）は出さない
-  const setC = r => (r && r.sales_ex && r.cost_ex / r.sales_ex >= 0.05);
-  const codesC = DATA.months[0].rows
-    .filter(r => ms.some(m => setC(at(m, r.code)))).map(r => r.code);
-  build(document.getElementById('ctrend'),
-    '食材費率（理論原価）の推移　ダイニーのレシピ原価×販売数 ÷ 税別売上',
-    'メニューどおりに作れていたら、の原価です。ロスや賄い、まかないきれなかった仕込みは入りません。'
-    + '<b style="color:#8a5e1f">10月から全店で3〜4ポイント上がっているのは、レシピの原価単価を見直したためです。9月までは古い単価で計算されているぶん、低めに出ています。</b>'
-    + '向ヶ丘遊園と登戸はダイニーにレシピ原価が入っていないため、この表には出てきません。30%以上に色を付けています。',
-    r => setC(r) ? r.cost_ex / r.sales_ex : null, r => r.cost_ex, 0.30, codesC);
-
-  // ② MPS仕入率。MPSを通していない月は —
+  // MPSを通していない月は —
   const setM = r => (r && r.sales_ex && r.mps_bld);
   const codesM = DATA.months[0].rows
     .filter(r => ms.some(m => setM(at(m, r.code)))).map(r => r.code);
@@ -584,52 +583,72 @@ function renderFoodTrend() {
     r => setM(r) ? r.mps_bld / r.sales_ex : null, r => r.mps_bld, 0.33, codesM, ['000100','000200']);
 }
 
-/** 店舗別の人件費率（アルバイト＋エリアマネージャー ÷ 税別売上）の推移 */
+/** 店舗別の推移。人件費率・食材費率・その合計（FL計）を3段で並べる */
 function renderLaborTrend() {
   const el = document.getElementById('ltrend');
   if (DATA.months.length < 2) { el.hidden = true; return; }
   const ms = [...DATA.months].reverse();
   const lbl = ms.map(m => `${Number(m.ym.slice(4))}月`);
   const curI = ms.findIndex(m => m.ym === (CUR === 'all' ? null : DATA.months[CUR].ym));
-  // 一度でも勤怠に出た店＝本部が給与を払っている店だけ
-  const codes = DATA.months[0].rows.filter(r =>
-      ms.some(m => (m.rows.find(x => x.code === r.code) || {}).labor_known)).map(r => r.code);
+  const at = (m, c) => m.rows.find(x => x.code === c);
+
+  // 人件費＝本部が給与を払っている店だけ。食材費＝ダイニーにレシピ原価を入れている店だけ
+  const hasL = r => !!(r && r.labor_known && r.sales_ex);
+  const hasF = r => !!(r && r.sales_ex && r.cost_ex / r.sales_ex >= 0.05);
+  const KIND = [
+    {key: '人件費', num: r => r.labor + r.staff, ok: hasL, hot: 0.33},
+    {key: '食材費', num: r => r.cost_ex,         ok: hasF, hot: 0.30},
+    {key: 'FL 計', num: r => r.labor + r.staff + r.cost_ex,
+     ok: r => hasL(r) && hasF(r), hot: 0.60},
+  ];
+
+  const codes = DATA.months[0].rows
+    .filter(r => ms.some(m => hasL(at(m, r.code)) || hasF(at(m, r.code)))).map(r => r.code);
   if (!codes.length) { el.hidden = true; return; }
   el.hidden = false;
-  const at = (m, c) => m.rows.find(x => x.code === c);
-  const cell = (v, i) => `<td class="num${i===curI?' cur':''}${v!==null&&v>=0.33?' hot':''}">${v===null?'—':pct(v)}</td>`;
-  const rate = x => (x && x.labor_known && x.sales_ex) ? (x.labor + x.staff) / x.sales_ex : null;
 
-  const body = codes.map(c => {
-    const r0 = at(DATA.months[0], c);
-    const vs = ms.map(m => rate(at(m, c)));
-    const k = ms.map(m => at(m, c)).filter(x => rate(x) !== null);
-    const avg = k.reduce((a,x)=>a+x.labor+x.staff,0) / k.reduce((a,x)=>a+x.sales_ex,0);
-    return `<tr><td><span class="shop">${r0.no}. ${r0.short}</span>
-      <span class="tag ${FORM_CLS[r0.form]}">${r0.form}</span></td>`
-      + vs.map(cell).join('') + `<td class="num avg">${pct(avg)}</td></tr>`;
+  const cell = (v, i, k) =>
+    `<td class="num${i===curI?' cur':''}${v!==null&&v>=k.hot?' hot':''}">${v===null?'—':pct(v)}</td>`;
+  const avgOf = (k, rs) => { const x = rs.filter(r => k.ok(r));
+    const sx = x.reduce((a,r)=>a+r.sales_ex,0);
+    return sx ? x.reduce((a,r)=>a+k.num(r),0) / sx : null; };
+  // 1店＝3行。店名のセルは rowspan でまとめる
+  const trio = (head, pick, cls) => KIND.map((k, j) => {
+    const at1 = m => [].concat(pick(m) || []);   // 1店でもグループでも配列にそろえる
+    const vs = ms.map(m => avgOf(k, at1(m)));
+    const avg = avgOf(k, ms.flatMap(at1));
+    return `<tr class="k${j}${cls ? ' ' + cls : ''}">${j === 0 ? head : ''}<td class="kind">${k.key}</td>`
+      + vs.map((v,i) => cell(v,i,k)).join('')
+      + `<td class="num avg">${avg===null?'—':pct(avg)}</td></tr>`;
   }).join('');
 
-  const grp = (label, f, cls) => {
-    const vs = ms.map(m => { const rs = m.rows.filter(r => r.labor_known && f(r));
-      const sx = rs.reduce((a,r)=>a+r.sales_ex,0);
-      return sx ? rs.reduce((a,r)=>a+r.labor+r.staff,0)/sx : null; });
-    const rs = ms.flatMap(m => m.rows.filter(r => r.labor_known && f(r)));
-    const avg = rs.reduce((a,r)=>a+r.labor+r.staff,0) / rs.reduce((a,r)=>a+r.sales_ex,0);
-    return `<tr class="${cls}"><td>${label}</td>` + vs.map(cell).join('')
-      + `<td class="num avg">${pct(avg)}</td></tr>`;
-  };
+  const body = codes.map(c => {
+    const r0 = ms.map(m => at(m, c)).filter(Boolean).slice(-1)[0];
+    const head = `<td rowspan="3" class="base"><span class="shop">${r0.no}. ${r0.short}</span>
+      <span class="tag ${FORM_CLS[r0.form]}">${r0.form}</span></td>`;
+    return trio(head, m => at(m, c), '');
+  }).join('');
+
+  // グループの行。月ごとに、その月に数字がある店だけで割り直す
+  const grp = (label, f, cls) =>
+    trio(`<td rowspan="3">${label}</td>`,
+         m => m.rows.filter(r => codes.includes(r.code) && f(r)), cls);
 
   const noStaff = ms.filter(m => !m.rows.some(r => r.staff)).map(m => Number(m.ym.slice(4)) + '月');
-  el.innerHTML = `<caption class="ttl">人件費率の推移　アルバイト＋エリアマネージャー ÷ 税別売上<br>
-      <small>本部が給与を払っている店だけ。FC4店は加盟店が払うため出てきません。33%以上は色を付けています${
-        noStaff.length ? `<br><b style="color:#8a5e1f">${noStaff.join('・')}はエリアマネージャーの給与が未入力のため、アルバイトだけの率です（実際はこれより高くなります）</b>` : ''
+  el.innerHTML = `<caption class="ttl">人件費率と食材費率の推移　どちらも税別売上に対する割合<br>
+      <small>人件費＝アルバイト＋エリアマネージャー。本部が給与を払っている店だけなので、FC店は出てきません。
+      食材費＝ダイニーのレシピ原価×販売数で、メニューどおりに作れていたら、の原価です。ロスや賄いは入りません。
+      FL計はその2つの合計で、どちらも揃っている店にだけ出します。
+      人件費33%・食材費30%・FL計60%を超えたセルに色を付けています。
+      <b style="color:#8a5e1f">食材費が10月から全店で3〜4ポイント上がっているのは、レシピの原価単価を見直したためです。9月までは古い単価のぶん低めに出ています。</b>${
+        noStaff.length ? `<br><b style="color:#8a5e1f">${noStaff.join('・')}はエリアマネージャーの給与が未入力のため、人件費はアルバイトだけの率です（実際はこれより高くなります）</b>` : ''
       }</small></caption>
-    <thead><tr><th>店舗</th>${lbl.map(x=>`<th class="r">${x}</th>`).join('')}<th class="r">通算</th></tr></thead>
+    <thead><tr><th>店舗</th><th></th>${lbl.map(x=>`<th class="r">${x}</th>`).join('')}<th class="r">通算</th></tr></thead>
     <tbody>${body}
       ${grp('運営委託', r => r.form === '運営委託', 'sub')}
+      ${grp('通常FC', r => r.form === '通常FC', 'sub')}
       ${grp('直営', r => r.form === '直営', 'sub')}
-      ${grp('本部運営 9店 合計', () => true, 'all')}
+      ${grp('全店 合計', () => true, 'all')}
     </tbody>`;
 }
 
