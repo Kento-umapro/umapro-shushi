@@ -401,8 +401,8 @@ function render() {
         ${r.labor_known ? line('<b>人件費率（アルバイト＋社員）</b>', `<b>${pct((r.labor+r.staff)/r.sales_ex)}</b>`) : ''}
         ${r.cost_ex/r.sales_ex>=0.05 ? line('食材費率（理論原価）', `${pct(r.cost_ex/r.sales_ex)}　<span class="mini">${yen(r.cost_ex)}</span>`) : ''}
         ${r.mps_bld ? line('MPS仕入率（食材・飲料）', `${pct(r.mps_food/r.sales_ex)}　<span class="mini">${yen(r.mps_food)}</span>`) : ''}
-        ${r.mps_hin ? line('　うち備品・洗剤類（別）', `${pct(r.mps_hin/r.sales_ex)}　<span class="mini">${yen(r.mps_hin)}</span>`) : ''}
-        ${r.mps_sou ? line('　うち送料・手数料（別）', `${pct(r.mps_sou/r.sales_ex)}　<span class="mini">${yen(r.mps_sou)}</span>`) : ''}
+        ${r.mps_hin ? line('　別　備品・洗剤・器具', `${pct(r.mps_hin/r.sales_ex)}　<span class="mini">${yen(r.mps_hin)}</span>`) : ''}
+        ${r.mps_sou ? line('　別　送料・手数料・役務', `${pct(r.mps_sou/r.sales_ex)}　<span class="mini">${yen(r.mps_sou)}</span>`) : ''}
         ${r.other ? line('その他（売上の22%）', '−' + yen(r.other)) : ''}
         ${r.subsidy ? line(r.subsidy_label || '本部からの補助', '−' + yen(r.subsidy)) : ''}
         <div class="sep"></div>
@@ -590,12 +590,13 @@ function renderFoodTrend() {
     .filter(r => ms.some(m => setM(at(m, r.code)))).map(r => r.code);
   build(document.getElementById('mtrend'),
     'MPS仕入率の推移　本部が店舗に請求した食材・飲料の仕入額 ÷ 税別売上',
-    '実際に店へ入れた食材と飲料です。<b>備品・洗剤類と送料・手数料は、MPSの商品分類で切り分けて外してあります</b>（いくらかは下の参考の行）。'
+    '実際に店へ入れた食材と飲料です。<b>備品・洗剤・器具と、送料・手数料・役務は外してあります</b>（いくらかは下の参考の行）。'
+    + 'MPSの商品分類「備品・洗剤類」に加えて、分類が「その他」になっている袋・食器・調理器具・清掃や回収の費用も、品目ごとに見分けて外しました。'
     + '発注のタイミングと在庫の増減で月ごとにブレるので、1ヶ月だけ見ても判断できません。通算で見てください。'
     + '向ヶ丘遊園と登戸はMPSを通しているのが一部の品目だけなので、他店とは比べられません。合計行からは外しています。'
     + '大阪寺田町の10月は開店前の初期仕入を含みます。なんば北心斎橋の1〜10月は売上がダイニーに無く月500万で仮に置いているので、率も仮の数字です。33%以上に色を付けています。',
     r => setM(r) ? r.mps_food / r.sales_ex : null, r => r.mps_food, 0.33, codesM, ['000100','000200'],
-    [['参考　備品・洗剤類', r => r.mps_hin], ['参考　送料・手数料', r => r.mps_sou]]);
+    [['参考　備品・洗剤・器具', r => r.mps_hin], ['参考　送料・手数料・役務', r => r.mps_sou]]);
 }
 
 /** 店舗別の推移。人件費率・食材費率・その合計（FL計）を3段で並べる */
