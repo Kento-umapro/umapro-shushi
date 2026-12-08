@@ -45,26 +45,26 @@ main{max-width:1500px;margin:0 auto;padding:14px 12px 48px}
 .hw{margin-top:8px;font-size:12px;color:#8a5e1f;background:#fdf6e7;border-left:3px solid #d9a441;padding:6px 9px;border-radius:0 4px 4px 0}
 #trend td.allcol,#trend th.allcol{border-left:2px solid #c9d2df;background:#f4f6fa;font-weight:700;color:#111}
 #trend td.allcol.neg{color:var(--neg)}
-#ltrend td.avg{border-left:2px solid #c9d2df;background:#f4f6fa}
+.rt td.avg{border-left:2px solid #c9d2df;background:#f4f6fa}
 .kari{display:inline-block;margin-left:5px;padding:0 5px;border-radius:3px;background:#fdf0dc;color:#9a6a16;font-size:10.5px;font-weight:600;vertical-align:middle}
 .mini.kari{display:block;margin:1px 0 0;padding:0;background:none;font-size:10px;color:#9a6a16}
 .hmemo{font-size:11.5px;color:#8a5e1f;margin:-4px 0 8px}
 .tnote{margin-top:7px;font-size:11.5px;color:#8a5e1f;background:#fdf6e7;border-left:3px solid #d9a441;padding:6px 9px;border-radius:0 4px 4px 0}
 .wrap2{overflow-x:auto;margin-top:14px}
-#ltrend{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;font-size:12.5px}
-#ltrend caption{caption-side:top;text-align:left;padding:11px 14px 8px;font-weight:700;color:var(--navy);font-size:13.5px}
-#ltrend caption small{font-weight:400;color:#6b7280;font-size:11.5px}
-#ltrend th,#ltrend td{padding:5px 8px;border-top:1px solid var(--line);white-space:nowrap}
-#ltrend thead th{background:#f7f8fa;color:#4b5563;font-weight:600;font-size:11.5px}
-#ltrend td.num,#ltrend th.r{text-align:right;font-variant-numeric:tabular-nums}
-#ltrend td.hot{background:#fdeeee;color:#a4303f;font-weight:600}
-#ltrend td.cur{background:#eef2f8}
-#ltrend td.hot.cur{background:#fbe2e2}
-#ltrend td.avg{font-weight:700;color:#111;border-left:1px solid var(--line)}
-#ltrend tr.sub td,#ltrend tr.all td{background:#f2f4f7;font-weight:600}
-#ltrend tr.all td{background:#e8ecf2}
-#ltrend tr.sub td.hot,#ltrend tr.all td.hot{background:#f8dede}
-#ltrend .shop{font-weight:600}
+.rt{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;font-size:12.5px}
+.rt caption{caption-side:top;text-align:left;padding:11px 14px 8px;font-weight:700;color:var(--navy);font-size:13.5px}
+.rt caption small{font-weight:400;color:#6b7280;font-size:11.5px}
+.rt th,.rt td{padding:5px 8px;border-top:1px solid var(--line);white-space:nowrap}
+.rt thead th{background:#f7f8fa;color:#4b5563;font-weight:600;font-size:11.5px}
+.rt td.num,.rt th.r{text-align:right;font-variant-numeric:tabular-nums}
+.rt td.hot{background:#fdeeee;color:#a4303f;font-weight:600}
+.rt td.cur{background:#eef2f8}
+.rt td.hot.cur{background:#fbe2e2}
+.rt td.avg{font-weight:700;color:#111;border-left:1px solid var(--line)}
+.rt tr.sub td,.rt tr.all td{background:#f2f4f7;font-weight:600}
+.rt tr.all td{background:#e8ecf2}
+.rt tr.sub td.hot,.rt tr.all td.hot{background:#f8dede}
+.rt .shop{font-weight:600}
 td.hl,th.hl{background:#f3f6fb}
 td.hl{font-weight:600;color:#1f3b63}
 tr.sub td.hl,tr.all td.hl{background:#e4eaf3}
@@ -170,7 +170,9 @@ footer{margin-top:22px;font-size:11.5px;color:var(--sub);text-align:center}
   <div class="wrap"><table id="tbl"></table></div>
   <div class="cards" id="cards"></div>
   <div id="am" hidden></div>
-  <div class="wrap2"><table id="ltrend"></table></div>
+  <div class="wrap2"><table id="ltrend" class="rt"></table></div>
+  <div class="wrap2"><table id="ctrend" class="rt"></table></div>
+  <div class="wrap2"><table id="mtrend" class="rt"></table></div>
   <div id="honbu-box"></div>
   <div class="note" id="note"></div>
   <footer>社外秘。閲覧後は画面を閉じてください。</footer>
@@ -305,7 +307,7 @@ function renderMonths() {
 }
 
 const SUM = ['sales_ex','roy','roy_std','fee','margin_income','revenue','food','labor','staff','other','subsidy','spend','net','net_ideal'];
-const ROWSUM = [...SUM, 'days', 'qty'];
+const ROWSUM = [...SUM, 'days', 'qty', 'cost_ex', 'mps_bld', 'mps_pay'];
 const total = rs => { const t = {n: rs.length}; SUM.forEach(k => t[k] = rs.reduce((s,r)=>s+(r[k]||0),0)); return t; };
 
 function render() {
@@ -347,7 +349,7 @@ function render() {
     return `<tr class="${ck?'choku':''}">
       <td class="base"><span class="shop">${r.no}. ${r.short}</span> <span class="tag ${FORM_CLS[r.form]}">${r.form}</span>
         <span class="mini num">${r.open}</span></td>
-      <td class="r base num">${yen(r.sales_ex)}${r.assumed?'<span class="mini kari">仮の数字</span>':''}</td>
+      <td class="r base num">${yen(r.sales_ex)}${r.assumed?'<span class="mini kari">仮の数字</span>':''}${r.cost_ex/r.sales_ex>=0.05?`<span class="mini">食材 ${pct(r.cost_ex/r.sales_ex)}</span>`:''}</td>
       <td class="r in num">${roy}</td><td class="r in num">${r.fee?yen(r.fee):'—'}</td>
       <td class="r in num">${ck?'—':yen(r.margin_income)}</td><td class="r in num">${rev}</td>
       <td class="r out num">${r.food?yen(r.food):'—'}</td>
@@ -391,6 +393,8 @@ function render() {
         ${r.labor_known ? line('人件費（アルバイト）', '−' + yen(r.labor)) : line('人件費', '加盟店が負担')}
         ${r.staff ? line('社員（エリアマネージャー）', '−' + yen(r.staff)) : ''}
         ${r.labor_known ? line('<b>人件費率（アルバイト＋社員）</b>', `<b>${pct((r.labor+r.staff)/r.sales_ex)}</b>`) : ''}
+        ${r.cost_ex/r.sales_ex>=0.05 ? line('食材費率（理論原価）', `${pct(r.cost_ex/r.sales_ex)}　<span class="mini">${yen(r.cost_ex)}</span>`) : ''}
+        ${r.mps_bld ? line('MPS仕入率（実際の仕入）', `${pct(r.mps_bld/r.sales_ex)}　<span class="mini">${yen(r.mps_bld)}</span>`) : ''}
         ${r.other ? line('その他（売上の22%）', '−' + yen(r.other)) : ''}
         ${r.subsidy ? line(r.subsidy_label || '本部からの補助', '−' + yen(r.subsidy)) : ''}
         <div class="sep"></div>
@@ -444,7 +448,7 @@ function render() {
 
   renderViews();
   renderAM();
-  renderTrend(); renderLaborTrend();
+  renderTrend(); renderLaborTrend(); renderFoodTrend();
 }
 
 function renderTrend() {
@@ -461,6 +465,9 @@ function renderTrend() {
                           const k = m.rows.filter(r => r.labor_known);
                           const sx = k.reduce((a,r)=>a+r.sales_ex,0);
                           t.lrate = sx ? k.reduce((a,r)=>a+r.labor+r.staff,0)/sx : 0;
+                          const c = m.rows.filter(r => r.sales_ex && r.cost_ex/r.sales_ex >= 0.05);
+                          const cx = c.reduce((a,r)=>a+r.sales_ex,0);
+                          t.crate = cx ? c.reduce((a,r)=>a+r.cost_ex,0)/cx : 0;
                           return t; });
   const curI = ms.findIndex(m => m.ym === (CUR === 'all' ? null : DATA.months[CUR].ym));
   // 全月を足した「通算」。率の行は合計どうしで割り直す
@@ -475,6 +482,9 @@ function renderTrend() {
   A.lrate = (() => { const rs = ms.flatMap(m => m.rows.filter(r => r.labor_known));
     const sx = rs.reduce((a,r)=>a+r.sales_ex,0);
     return sx ? rs.reduce((a,r)=>a+r.labor+r.staff,0)/sx : 0; })();
+  A.crate = (() => { const rs = ms.flatMap(m => m.rows.filter(r => r.sales_ex && r.cost_ex/r.sales_ex >= 0.05));
+    const sx = rs.reduce((a,r)=>a+r.sales_ex,0);
+    return sx ? rs.reduce((a,r)=>a+r.cost_ex,0)/sx : 0; })();
   const cel = (v, fmt, sign, cls) =>
     `<td class="num ${cls}${v===null?'':(sign&&v<0?' neg':'')}">${v===null?'—':fmt(v)}</td>`;
   const line = (name, pick, fmt, sign) => `<tr><td>${name}</td>` +
@@ -485,7 +495,8 @@ function renderTrend() {
     ${line('税別売上', t=>t.sales_ex, yen)}
     ${line('収入計', t=>t.revenue, yen)}
     ${line('人件費', t=>t.labor, yen)}
-    ${line('人件費率（本部運営9店）', t=>t.lrate, pct)}\n    ${line('支出計', t=>t.spend, yen)}
+    ${line('人件費率（本部運営9店）', t=>t.lrate, pct)}
+    ${line('食材費率（理論原価・原価を入れている店）', t=>t.crate, pct)}\n    ${line('支出計', t=>t.spend, yen)}
     ${line('差引（店舗段階）', t=>t.net, yen)}
     ${line('本部経費', t=>t.hok?-t.honbu:null, yen)}
     ${line('全社の差引', t=>t.hok?t.final:null, yen, 1)}
@@ -501,6 +512,76 @@ function renderTrend() {
       if (asm.length) ks.push(`<b>${asm.join('・')}</b>は、なんば北心斎橋の売上がダイニーに無いため<b>月500万円で仮計算</b>しています。`);
       return ks.length ? `<div class="tnote">${ks.join('<br>')}</div>` : '';
     })()}`;
+}
+
+/** 食材費率の推移。2つの見方を別の表で出す
+ *  ① 理論原価率＝ダイニーのレシピ原価×販売数 ÷ 税別売上（メニュー設計どおりに作れていたら、の原価）
+ *  ② MPS仕入率＝本部が店舗に請求した仕入額 ÷ 税別売上（実際に入れた食材。在庫と発注のタイミングでブレる） */
+function renderFoodTrend() {
+  const ms = [...DATA.months].reverse();
+  const lbl = ms.map(m => `${Number(m.ym.slice(4))}月`);
+  const curYm = CUR === 'all' ? null : DATA.months[CUR].ym;
+  const curI = ms.findIndex(m => m.ym === curYm);
+  const at = (m, c) => m.rows.find(x => x.code === c);
+
+  // 1つの表を組む。rate は null で「—」
+  const build = (el, title, memo, rate, num, hot, codes, exc = []) => {
+    if (DATA.months.length < 2 || !codes.length) { el.hidden = true; return; }
+    el.hidden = false;
+    const cell = (v, i) => `<td class="num${i===curI?' cur':''}${v!==null&&v>=hot?' hot':''}">${v===null?'—':pct(v)}</td>`;
+    const avgOf = rs => { const k = rs.filter(x => rate(x) !== null);
+      const sx = k.reduce((a,x)=>a+x.sales_ex,0);
+      return sx ? k.reduce((a,x)=>a+num(x),0) / sx : null; };
+
+    const body = codes.map(c => {
+      const r0 = ms.map(m => at(m, c)).filter(Boolean).slice(-1)[0] || at(DATA.months[0], c);
+      const vs = ms.map(m => rate(at(m, c)));
+      const avg = avgOf(ms.map(m => at(m, c)).filter(Boolean));
+      return `<tr><td><span class="shop">${r0.no}. ${r0.short}</span>
+        <span class="tag ${FORM_CLS[r0.form]}">${r0.form}</span></td>`
+        + vs.map(cell).join('') + `<td class="num avg">${avg===null?'—':pct(avg)}</td></tr>`;
+    }).join('');
+
+    const inGrp = r => codes.includes(r.code) && !exc.includes(r.code);
+    const grp = (label, f, cls) => {
+      const vs = ms.map(m => avgOf(m.rows.filter(r => inGrp(r) && f(r))));
+      const avg = avgOf(ms.flatMap(m => m.rows.filter(r => inGrp(r) && f(r))));
+      return `<tr class="${cls}"><td>${label}</td>` + vs.map(cell).join('')
+        + `<td class="num avg">${avg===null?'—':pct(avg)}</td></tr>`;
+    };
+    const has = f => ms.some(m => m.rows.some(r => inGrp(r) && f(r) && rate(r) !== null));
+
+    el.innerHTML = `<caption class="ttl">${title}<br><small>${memo}</small></caption>
+      <thead><tr><th>店舗</th>${lbl.map(x=>`<th class="r">${x}</th>`).join('')}<th class="r">通算</th></tr></thead>
+      <tbody>${body}
+        ${has(r => r.form === '運営委託') ? grp('運営委託', r => r.form === '運営委託', 'sub') : ''}
+        ${has(r => r.form === '通常FC') ? grp('通常FC', r => r.form === '通常FC', 'sub') : ''}
+        ${has(r => r.form === '直営') ? grp('直営', r => r.form === '直営', 'sub') : ''}
+        ${grp('全店 合計', () => true, 'all')}
+      </tbody>`;
+  };
+
+  // ① 理論原価率。ダイニーにレシピ原価を入れていない店（率が5%未満）は出さない
+  const setC = r => (r && r.sales_ex && r.cost_ex / r.sales_ex >= 0.05);
+  const codesC = DATA.months[0].rows
+    .filter(r => ms.some(m => setC(at(m, r.code)))).map(r => r.code);
+  build(document.getElementById('ctrend'),
+    '食材費率（理論原価）の推移　ダイニーのレシピ原価×販売数 ÷ 税別売上',
+    'メニューどおりに作れていたら、の原価です。ロスや賄い、まかないきれなかった仕込みは入りません。'
+    + '<b style="color:#8a5e1f">10月から全店で3〜4ポイント上がっているのは、レシピの原価単価を見直したためです。9月までは古い単価で計算されているぶん、低めに出ています。</b>'
+    + '向ヶ丘遊園と登戸はダイニーにレシピ原価が入っていないため、この表には出てきません。30%以上に色を付けています。',
+    r => setC(r) ? r.cost_ex / r.sales_ex : null, r => r.cost_ex, 0.30, codesC);
+
+  // ② MPS仕入率。MPSを通していない月は —
+  const setM = r => (r && r.sales_ex && r.mps_bld);
+  const codesM = DATA.months[0].rows
+    .filter(r => ms.some(m => setM(at(m, r.code)))).map(r => r.code);
+  build(document.getElementById('mtrend'),
+    'MPS仕入率の推移　本部が店舗に請求した仕入額（内部請求）÷ 税別売上',
+    '実際に店へ入れた食材です。発注のタイミングと在庫の増減で月ごとにブレるので、1ヶ月だけ見ても判断できません。通算で見てください。'
+    + '向ヶ丘遊園と登戸はMPSを通しているのが一部の品目だけなので、他店とは比べられません。下の合計行からは外しています。'
+    + '大阪寺田町の10月は開店前の初期仕入を含みます。なんば北心斎橋の1〜10月は売上がダイニーに無く月500万で仮に置いているので、率も仮の数字です。33%以上に色を付けています。',
+    r => setM(r) ? r.mps_bld / r.sales_ex : null, r => r.mps_bld, 0.33, codesM, ['000100','000200']);
 }
 
 /** 店舗別の人件費率（アルバイト＋エリアマネージャー ÷ 税別売上）の推移 */
