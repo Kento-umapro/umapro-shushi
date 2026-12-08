@@ -71,6 +71,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 12px 48px}
 .rt tbody tr.k1 td,.rt tbody tr.k2 td{border-top:1px dotted #e6eaf1}
 .rt tbody tr.k2 td.kind,.rt tbody tr.k2 td.num{font-weight:700;color:#1f2937}
 .rt tbody tr.k2 td.num.hot{color:#a4303f}
+.rt tbody tr.ref td{background:#fafbfc;color:#6b7280;font-size:11.5px}
 td.hl,th.hl{background:#f3f6fb}
 td.hl{font-weight:600;color:#1f3b63}
 tr.sub td.hl,tr.all td.hl{background:#e4eaf3}
@@ -312,7 +313,7 @@ function renderMonths() {
 }
 
 const SUM = ['sales_ex','roy','roy_std','fee','margin_income','revenue','food','labor','staff','other','subsidy','spend','net','net_ideal'];
-const ROWSUM = [...SUM, 'days', 'qty', 'cost_ex', 'mps_bld', 'mps_pay'];
+const ROWSUM = [...SUM, 'days', 'qty', 'cost_ex', 'mps_bld', 'mps_pay', 'mps_food', 'mps_hin', 'mps_sou'];
 const total = rs => { const t = {n: rs.length}; SUM.forEach(k => t[k] = rs.reduce((s,r)=>s+(r[k]||0),0)); return t; };
 
 function render() {
@@ -399,7 +400,9 @@ function render() {
         ${r.staff ? line('社員（エリアマネージャー）', '−' + yen(r.staff)) : ''}
         ${r.labor_known ? line('<b>人件費率（アルバイト＋社員）</b>', `<b>${pct((r.labor+r.staff)/r.sales_ex)}</b>`) : ''}
         ${r.cost_ex/r.sales_ex>=0.05 ? line('食材費率（理論原価）', `${pct(r.cost_ex/r.sales_ex)}　<span class="mini">${yen(r.cost_ex)}</span>`) : ''}
-        ${r.mps_bld ? line('MPS仕入率（実際の仕入）', `${pct(r.mps_bld/r.sales_ex)}　<span class="mini">${yen(r.mps_bld)}</span>`) : ''}
+        ${r.mps_bld ? line('MPS仕入率（食材・飲料）', `${pct(r.mps_food/r.sales_ex)}　<span class="mini">${yen(r.mps_food)}</span>`) : ''}
+        ${r.mps_hin ? line('　うち備品・洗剤類（別）', `${pct(r.mps_hin/r.sales_ex)}　<span class="mini">${yen(r.mps_hin)}</span>`) : ''}
+        ${r.mps_sou ? line('　うち送料・手数料（別）', `${pct(r.mps_sou/r.sales_ex)}　<span class="mini">${yen(r.mps_sou)}</span>`) : ''}
         ${r.other ? line('その他（売上の22%）', '−' + yen(r.other)) : ''}
         ${r.subsidy ? line(r.subsidy_label || '本部からの補助', '−' + yen(r.subsidy)) : ''}
         <div class="sep"></div>
@@ -535,7 +538,7 @@ function renderFoodTrend() {
   const at = (m, c) => m.rows.find(x => x.code === c);
 
   // 1つの表を組む。rate は null で「—」
-  const build = (el, title, memo, rate, num, hot, codes, exc = []) => {
+  const build = (el, title, memo, rate, num, hot, codes, exc = [], extra = []) => {
     if (DATA.months.length < 2 || !codes.length) { el.hidden = true; return; }
     el.hidden = false;
     const cell = (v, i) => `<td class="num${i===curI?' cur':''}${v!==null&&v>=hot?' hot':''}">${v===null?'—':pct(v)}</td>`;
@@ -568,6 +571,16 @@ function renderFoodTrend() {
         ${has(r => r.form === '通常FC') ? grp('通常FC', r => r.form === '通常FC', 'sub') : ''}
         ${has(r => r.form === '直営') ? grp('直営', r => r.form === '直営', 'sub') : ''}
         ${grp('全店 合計', () => true, 'all')}
+        ${extra.map(([label, pick]) => {
+          const vs = ms.map(m => { const rs = m.rows.filter(inGrp);
+            const sx = rs.reduce((a,r)=>a+r.sales_ex,0);
+            return sx ? rs.reduce((a,r)=>a+pick(r),0)/sx : null; });
+          const rs = ms.flatMap(m => m.rows.filter(inGrp));
+          const avg = rs.reduce((a,r)=>a+pick(r),0) / rs.reduce((a,r)=>a+r.sales_ex,0);
+          return `<tr class="ref"><td>${label}</td>`
+            + vs.map(v => `<td class="num">${v===null?'—':pct(v)}</td>`).join('')
+            + `<td class="num avg">${pct(avg)}</td></tr>`;
+        }).join('')}
       </tbody>`;
   };
 
@@ -576,11 +589,13 @@ function renderFoodTrend() {
   const codesM = DATA.months[0].rows
     .filter(r => ms.some(m => setM(at(m, r.code)))).map(r => r.code);
   build(document.getElementById('mtrend'),
-    'MPS仕入率の推移　本部が店舗に請求した仕入額（内部請求）÷ 税別売上',
-    '実際に店へ入れた食材です。発注のタイミングと在庫の増減で月ごとにブレるので、1ヶ月だけ見ても判断できません。通算で見てください。'
-    + '向ヶ丘遊園と登戸はMPSを通しているのが一部の品目だけなので、他店とは比べられません。下の合計行からは外しています。'
+    'MPS仕入率の推移　本部が店舗に請求した食材・飲料の仕入額 ÷ 税別売上',
+    '実際に店へ入れた食材と飲料です。<b>備品・洗剤類と送料・手数料は、MPSの商品分類で切り分けて外してあります</b>（いくらかは下の参考の行）。'
+    + '発注のタイミングと在庫の増減で月ごとにブレるので、1ヶ月だけ見ても判断できません。通算で見てください。'
+    + '向ヶ丘遊園と登戸はMPSを通しているのが一部の品目だけなので、他店とは比べられません。合計行からは外しています。'
     + '大阪寺田町の10月は開店前の初期仕入を含みます。なんば北心斎橋の1〜10月は売上がダイニーに無く月500万で仮に置いているので、率も仮の数字です。33%以上に色を付けています。',
-    r => setM(r) ? r.mps_bld / r.sales_ex : null, r => r.mps_bld, 0.33, codesM, ['000100','000200']);
+    r => setM(r) ? r.mps_food / r.sales_ex : null, r => r.mps_food, 0.33, codesM, ['000100','000200'],
+    [['参考　備品・洗剤類', r => r.mps_hin], ['参考　送料・手数料', r => r.mps_sou]]);
 }
 
 /** 店舗別の推移。人件費率・食材費率・その合計（FL計）を3段で並べる */
